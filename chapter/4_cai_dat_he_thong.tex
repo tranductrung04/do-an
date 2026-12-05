@@ -1,0 +1,112 @@
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+
+Chương này trình bày quá trình cài đặt và triển khai hệ thống ứng dụng hỗ trợ chăm sóc sức khỏe và dinh dưỡng tích hợp AI dựa trên các mô hình ở Chương 2 và thiết kế hệ thống ở Chương 3. Nội dung bao gồm thiết lập môi trường và công nghệ cài đặt, triển khai dịch vụ AI nhận diện món ăn Việt Nam trên nền tảng Modal kết hợp Python FastAPI, cài đặt Backend chính bằng Java Spring Boot, phát triển ứng dụng di động bằng TypeScript và React Native, tích hợp thông báo thời gian thực và kiểm thử hệ thống.
+
+\section{Môi trường và công nghệ cài đặt}
+\label{sec:4.1}
+
+Hệ thống được xây dựng theo kiến trúc tách biệt giữa ứng dụng di động, máy chủ nghiệp vụ và dịch vụ suy luận AI, giúp tối ưu hiệu năng và thuận tiện cho việc đóng gói triển khai. Bảng \ref{tab:ch4_environment} tổng hợp các công nghệ và thư viện sử dụng thực tế trong dự án.
+
+\begin{table}[H]
+    \centering
+    \caption{Tổng hợp công nghệ cài đặt hệ thống}
+    \label{tab:ch4_environment}
+    \begingroup
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|}
+        \hline
+        \multicolumn{1}{|c|}{\textbf{Thành phần}} & \multicolumn{1}{|c|}{\textbf{Công nghệ và thư viện}} & \multicolumn{1}{|c|}{\textbf{Vai trò}} \\
+        \hline
+        Frontend Mobile & TypeScript, React Native, Expo & Xây dựng ứng dụng di động đa nền tảng Android và iOS. \\
+        \hline
+        Quản lý trạng thái và biểu đồ & React Navigation, Zustand, React Query, Victory Native & Điều hướng màn hình, quản lý trạng thái, lưu đệm dữ liệu ngoại tuyến và vẽ biểu đồ. \\
+        \hline
+        Cảm biến và sức khỏe & \texttt{expo-sensors}, \texttt{expo-location}, \texttt{vision-camera-code-scanner}, \texttt{react-native-health-connect} & Quét mã vạch sản phẩm, theo dõi vận động và đồng bộ dữ liệu từ Google Fit hoặc Apple Health. \\
+        \hline
+        Backend chính & Java, Spring Boot, Spring Security, Spring Data JPA & Xử lý nghiệp vụ, xác thực bảo mật bằng JWT và Google OAuth2, tương tác dữ liệu và cung cấp REST API. \\
+        \hline
+        Cơ sở dữ liệu & PostgreSQL, MinIO & Lưu trữ dữ liệu quan hệ và tệp ảnh món ăn, ảnh đại diện người dùng. \\
+        \hline
+        Dịch vụ AI & Python, FastAPI, Modal, YOLO26m, ONNX & Nhận diện món ăn Việt Nam trên tập VietFood68, hỗ trợ xuất bản chuẩn ONNX và phục vụ tư vấn Chatbot Qwen2.5-7B. \\
+        \hline
+        Thời gian thực và thông báo & WebSocket, Firebase Cloud Messaging, Expo Notifications & Cập nhật bảng xếp hạng thời gian thực, luồng phản hồi Chatbot AI và thông báo nhắc nhở. \\
+        \hline
+    \end{tabular}
+    \endgroup
+\end{table}
+
+\section{Cài đặt dịch vụ AI nhận diện món ăn và trợ lý thông minh}
+\label{sec:4.2}
+
+Dịch vụ AI nhận diện món ăn được cài đặt độc lập bằng Python và FastAPI trên nền tảng đám mây Modal nhằm làm chủ hoàn toàn quy trình xử lý mà không phụ thuộc các dịch vụ nhận diện trả phí bên ngoài:
+\begin{itemize}
+    \item Nạp mô hình YOLO26m khi khởi động container: dịch vụ sử dụng môi trường Debian rút gọn cùng Python 3.11 và thư viện Ultralytics, nạp sẵn tệp trọng số \texttt{best.pt} một lần duy nhất vào bộ nhớ RAM và duy trì giữ ấm container trong 15 giây sau mỗi lượt gọi để giảm độ trễ phản hồi.
+    \item Tiền xử lý ảnh và suy luận trực tiếp: khi nhận ảnh qua điểm cuối POST, dịch vụ chuyển ảnh về không gian màu RGB và chạy suy luận bằng YOLO26m với cơ chế dự đoán trực tiếp không cần lọc trùng lặp thủ công, sau đó trả về danh sách món phát hiện được sắp xếp giảm dần theo độ tin cậy.
+    \item Hậu xử lý và đối chiếu dinh dưỡng tại Backend: máy chủ Spring Boot lọc ngưỡng tin cậy từ 0,45 trở lên, loại bỏ lớp đối chứng Con người, chuẩn hóa tên nhãn tiếng Việt không dấu để khử trùng lặp, truy vấn bảng dinh dưỡng trong PostgreSQL và kiểm tra dị ứng cá nhân trước khi trả về cho ứng dụng di động.
+    \item Đóng gói bản xuất ONNX và module trợ lý AI: mô hình YOLO26m được xuất kèm sang định dạng ONNX phục vụ mở rộng đa môi trường, đồng thời hệ thống tích hợp bộ gợi ý thực đơn lai chạy trực tiếp trong bộ nhớ máy chủ và Chatbot tư vấn dinh dưỡng dùng mô hình Qwen2.5-7B qua lớp kiểm duyệt an toàn hai chiều.
+\end{itemize}
+
+\section{Cài đặt Backend chính bằng Java Spring Boot và PostgreSQL}
+\label{sec:4.3}
+
+Backend chính được tổ chức theo kiến trúc phân lớp gồm controller, service, repository, entity và security với các module trọng tâm:
+\begin{enumerate}
+    \item Xác thực và phân quyền: cài đặt bộ lọc \texttt{JwtAuthenticationFilter} trong Spring Security để xác thực JWT token ở mọi yêu cầu, kết hợp luồng đăng nhập Google OAuth2 và chức năng khôi phục mật khẩu bằng mã xác thực qua email.
+    \item Tính toán chỉ số sức khỏe và dinh dưỡng: tự động tính chỉ số BMI, BMR, TDEE dựa trên chiều cao, cân nặng, tuổi, giới tính, mức độ vận động và thiết lập mục tiêu calo hằng ngày kèm danh sách thực phẩm dị ứng cần loại trừ.
+    \item Quản lý nhật ký bữa ăn, vận động và đồng bộ ngoại tuyến: cung cấp API ghi nhận bữa ăn theo bốn buổi, tạo món tùy chỉnh, tra cứu mã vạch, đồng bộ dữ liệu tập luyện và hỗ trợ đồng bộ hàng loạt cho dữ liệu tạo ở chế độ ngoại tuyến.
+    \item Chuỗi ngày mục tiêu, huy hiệu, WebSocket và thông báo đẩy: tự động kiểm tra điều kiện hoàn thành mục tiêu hằng ngày để cập nhật chuỗi streak, mở khóa huy hiệu, phát sự kiện cập nhật bảng xếp hạng bạn bè qua WebSocket và lập lịch gửi thông báo đẩy qua Firebase Cloud Messaging.
+\end{enumerate}
+
+\section{Cài đặt ứng dụng di động bằng React Native và Expo}
+\label{sec:4.4}
+
+Ứng dụng di động được phát triển bằng TypeScript trên nền tảng React Native và Expo, bảo đảm giao diện trực quan và vận hành ổn định trên cả Android và iOS:
+\begin{itemize}
+    \item Quản lý trạng thái và hỗ trợ ngoại tuyến: sử dụng Zustand kết hợp React Query để lưu trữ trạng thái phiên đăng nhập, lưu đệm dữ liệu món ăn và xếp hàng các bản ghi nhật ký khi người dùng ngoại tuyến, tự động đồng bộ lại khi thiết bị có kết nối mạng.
+    \item Chụp ảnh nhận diện AI và quét mã vạch: tích hợp camera chụp ảnh món ăn gửi tới dịch vụ nhận diện và sử dụng thư viện \texttt{vision-camera-code-scanner} để quét nhanh mã vạch trên bao bì thực phẩm đóng gói.
+    \item Đồng bộ sức khỏe và cảm biến: tích hợp công cụ kết nối sức khỏe trên Android và iOS cùng \texttt{expo-sensors} và \texttt{expo-location} để đồng bộ số bước chân, nhịp tim và ghi nhận hoạt động vận động.
+    \item Dashboard và biểu đồ thống kê: sử dụng thư viện biểu đồ trực quan để hiển thị tiến độ calo, tỷ lệ các nhóm chất đa lượng, lượng nước uống theo thời gian thực, thống kê theo ngày, tuần, tháng và biểu đồ biến động cân nặng.
+\end{itemize}
+
+\section{Kiểm thử và đánh giá hệ thống}
+\label{sec:4.5}
+
+\subsection{Kiểm thử chức năng và tích hợp}
+
+Hệ thống được kiểm thử đồng bộ giữa ứng dụng di động React Native, máy chủ Spring Boot, dịch vụ AI FastAPI và cơ sở dữ liệu PostgreSQL qua các kịch bản thực tế như Bảng \ref{tab:ch4_testcases}.
+
+\begin{table}[H]
+    \centering
+    \caption{Tổng hợp các kịch bản kiểm thử hệ thống}
+    \label{tab:ch4_testcases}
+    \begingroup
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{|>{\centering\arraybackslash}p{0.11\textwidth}|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.32\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|}
+        \hline
+        \multicolumn{1}{|c|}{\textbf{Mã TC}} & \multicolumn{1}{|c|}{\textbf{Chức năng}} & \multicolumn{1}{|c|}{\textbf{Kịch bản kiểm thử}} & \multicolumn{1}{|c|}{\textbf{Kết quả đạt được}} \\
+        \hline
+        TC-01 & Xác thực tài khoản & Đăng ký và đăng nhập bằng email hoặc Google OAuth2. & Cấp JWT hợp lệ, đăng nhập thành công. \\
+        \hline
+        TC-02 & Hồ sơ sức khỏe & Nhập thông số thể trạng, dị ứng và mục tiêu cân nặng. & Tính đúng chỉ số BMI, TDEE và calo mục tiêu. \\
+        \hline
+        TC-03 & Nhận diện món ăn AI & Chụp ảnh món ăn Việt Nam gửi qua dịch vụ FastAPI sử dụng YOLO26m. & Nhận diện đúng món, trả về calo và chất đa lượng ổn định. \\
+        \hline
+        TC-04 & Quét mã vạch & Quét mã vạch sản phẩm đóng gói bằng camera thiết bị. & Truy xuất đúng thông tin dinh dưỡng sản phẩm. \\
+        \hline
+        TC-05 & Đồng bộ sức khỏe & Đồng bộ bước chân, nhịp tim từ Google Fit hoặc Apple Health. & Cập nhật đúng calo tiêu hao lên Dashboard. \\
+        \hline
+        TC-06 & Ngoại tuyến và đồng bộ & Ghi nhật ký bữa ăn khi tắt mạng, sau đó khôi phục kết nối. & Lưu cục bộ an toàn và tự động đồng bộ lên máy chủ. \\
+        \hline
+        TC-07 & Thời gian thực và thông báo & Hoàn thành mục tiêu ngày và kiểm tra bảng xếp hạng, thông báo đẩy. & Tăng chuỗi mục tiêu, cập nhật bảng xếp hạng qua WebSocket và nhận thông báo đẩy. \\
+        \hline
+    \end{tabular}
+    \endgroup
+\end{table}
+
+\section{Kết luận chương 4}
+\label{sec:4.6}
+
+Hệ thống đã được cài đặt hoàn chỉnh theo đúng kiến trúc thiết kế, kết hợp thành công ứng dụng di động React Native và Expo, máy chủ Spring Boot bảo mật bằng JWT và Google OAuth2, cơ sở dữ liệu PostgreSQL cùng dịch vụ AI độc lập chạy mô hình YOLO26m trên Modal và FastAPI. Các chức năng cốt lõi từ nhận diện món ăn Việt Nam, gợi ý thực đơn, Chatbot dinh dưỡng, đồng bộ vận động đến hệ thống chuỗi mục tiêu và hoạt động ngoại tuyến đều vận hành ổn định, đáp ứng tốt mục tiêu hỗ trợ chăm sóc sức khỏe và dinh dưỡng cá nhân hóa.
+
+\end{document}

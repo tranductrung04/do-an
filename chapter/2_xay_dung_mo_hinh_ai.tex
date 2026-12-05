@@ -1,0 +1,606 @@
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\raggedbottom
+
+Chương này trình bày chi tiết quá trình tìm hiểu, thiết kế, xây dựng và đánh giá các thành phần trí tuệ nhân tạo cốt lõi trong ứng dụng Kallo. Thay vì tiếp cận một mô hình đơn lẻ cho mọi bài toán, hệ thống được tổ chức gồm ba trụ cột phối hợp chặt chẽ:
+\begin{itemize}
+    \item Mô hình học sâu phát hiện và nhận diện món ăn Việt Nam từ ảnh chụp bằng kiến trúc YOLO26m trên bộ dữ liệu VietFood68.
+    \item Mô hình gợi ý thực đơn cá nhân hóa lai kết hợp biểu diễn vector 12 chiều, mặt nạ lâm sàng, học thích nghi trực tuyến theo trung bình trượt hàm mũ và tối ưu đa mục tiêu ba pha.
+    \item Kiến trúc trợ lý Chatbot dinh dưỡng tích hợp mô hình ngôn ngữ lớn với cơ chế nạp ngữ cảnh thực tế và lớp bảo vệ an toàn hai chiều.
+\end{itemize}
+
+\section{Tổng quan kiến trúc các thành phần AI trong hệ thống}
+\label{sec:2.1}
+
+Trong quá trình nghiên cứu và thiết kế hệ thống chăm sóc sức khỏe cá nhân, việc lựa chọn đúng loại mô hình cho từng bài toán có ý nghĩa quyết định đến độ chính xác và tính ổn định khi vận hành thực tế. Nếu dùng một mô hình ngôn ngữ lớn để vừa đọc ảnh món ăn Việt Nam, vừa tự ước lượng calo rồi tự lên thực đơn cả tuần, kết quả rất dễ mắc sai số định lượng về năng lượng, nhận diện nhầm các món đặc trưng địa phương và tốn kém chi phí gọi dịch vụ bên ngoài. Xuất phát từ thực tế đó, hệ thống tách bạch ba bài toán trí tuệ nhân tạo theo đặc thù dữ liệu của từng nghiệp vụ như minh họa tại Hình \ref{fig:ch2_ai_overview}.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.92\textwidth,keepaspectratio]{cac_kien_truc_AI.png}
+    \caption{Kiến trúc tổng quan các thành phần AI}
+    \label{fig:ch2_ai_overview}
+\end{figure}
+
+Ở kiến trúc này, máy chủ nghiệp vụ Spring Boot đóng vai trò điều phối trung tâm. Khi người dùng chụp ảnh bữa ăn, ảnh được chuyển tới dịch vụ thị giác máy tính độc lập chạy mô hình YOLO26m tự huấn luyện để trả về danh sách món ăn nhận diện được, sau đó máy chủ tra cứu bảng dinh dưỡng chuẩn trong cơ sở dữ liệu PostgreSQL và đối chiếu danh sách dị ứng cá nhân. Khi người dùng yêu cầu lập thực đơn, thuật toán gợi ý thực đơn chạy trực tiếp trong bộ nhớ máy chủ để bảo đảm mọi món được chọn đều có thật, đúng định lượng calo và an toàn với bệnh lý nền. Riêng với nhu cầu hỏi đáp tự nhiên, hệ thống gọi tới mô hình ngôn ngữ lớn Qwen2.5-7B thông qua lớp nạp ngữ cảnh cá nhân và lớp kiểm duyệt an toàn hai chiều. Bảng \ref{tab:ch2_ai_overview} tóm tắt vai trò và trọng tâm nghiên cứu của ba thành phần này.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.21\textwidth}|>{\raggedright\arraybackslash}p{0.23\textwidth}|}
+    \caption{Tổng hợp các thành phần AI trong hệ thống}
+    \label{tab:ch2_ai_overview} \\
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.19\textwidth}|}{\textbf{Thành phần}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.25\textwidth}|}{\textbf{Mô hình và kỹ thuật}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.21\textwidth}|}{\textbf{Đầu vào và đầu ra}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.23\textwidth}|}{\textbf{Trọng tâm xây dựng}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.19\textwidth}|}{\textbf{Thành phần}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.25\textwidth}|}{\textbf{Mô hình và kỹ thuật}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.21\textwidth}|}{\textbf{Đầu vào và đầu ra}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.23\textwidth}|}{\textbf{Trọng tâm xây dựng}} \\
+    \hline
+    \endhead
+        Nhận diện món ăn từ ảnh & Học sâu YOLO26m huấn luyện trên tập VietFood68 & Ảnh bữa ăn cho ra danh sách món và giá trị dinh dưỡng & Tự huấn luyện, đánh giá định lượng và đóng gói dịch vụ suy luận. \\
+        \hline
+        Gợi ý thực đơn cá nhân hóa & Hệ lai vector 12 chiều, Cosine, EMA và tối ưu ba pha & Hồ sơ, mục tiêu calo, bệnh lý và ngân sách cho ra thực đơn & Tự mô hình hóa toán học và cài đặt thuật toán tối ưu. \\
+        \hline
+        Chatbot tư vấn dinh dưỡng & Mô hình Qwen2.5-7B qua API tương thích OpenAI & Câu hỏi và hồ sơ cá nhân cho ra câu trả lời theo luồng SSE & Thiết kế bộ nạp ngữ cảnh thật và lớp lọc an toàn hai chiều. \\
+        \hline
+\end{longtable}
+\endgroup
+
+\section{Mô hình nhận diện món ăn Việt Nam từ ảnh bằng YOLO26m}
+\label{sec:2.2}
+
+\subsection{Đặt bài toán và bộ dữ liệu VietFood68}
+\label{sec:2.2.1}
+
+Nhận diện món ăn từ ảnh là chức năng trọng tâm giúp người dùng ghi nhận nhật ký ăn uống nhanh chóng chỉ bằng một thao tác chụp ảnh, thay vì phải tìm kiếm hoặc nhập thủ công từng món. Khi tìm hiểu các hướng tiếp cận trong thị giác máy tính, nhóm nhận thấy có hai bài toán phổ biến là phân loại ảnh và phát hiện đối tượng. Phương pháp phân loại ảnh truyền thống chỉ gán duy nhất một nhãn cho toàn bộ bức ảnh, nên phù hợp với các món ăn đơn lẻ kiểu phương Tây. Ngược lại, bữa ăn của người Việt Nam thường là một mâm cơm hoặc bàn ăn có nhiều món đặt cạnh nhau, chẳng hạn như cơm trắng ăn cùng thịt kho, rau luộc và canh, hoặc đĩa cơm tấm gồm cơm, sườn nướng, bì, chả và trứng ốp la. Nếu dùng phân loại đơn nhãn, hệ thống sẽ bỏ sót các món còn lại và ước lượng sai hoàn toàn năng lượng của bữa ăn. Do đó, đồ án lựa chọn tiếp cận theo bài toán phát hiện đối tượng nhằm vừa định vị tọa độ từng món bằng khung bao, vừa phân loại đồng thời nhiều món trong cùng một khung hình.
+
+Để huấn luyện mô hình phù hợp với thói quen ăn uống nội địa, đồ án sử dụng bộ dữ liệu VietFood68 gồm tổng cộng 68 lớp đối tượng. Trong đó có 67 lớp là các món ăn và thành phần món ăn Việt Nam phổ biến, cùng 1 lớp đối chứng là Con người. Trong quá trình tìm hiểu, việc giữ lại lớp Con người trong tập dữ liệu mang lại một lợi ích rất thiết thực khi vận hành: nếu người dùng vô tình chụp nhầm ảnh chân dung hoặc ảnh có người chiếm phần lớn khung hình, mô hình sẽ nhận ra đối tượng người thay vì ép gán nhãn nhầm sang một món ăn có màu sắc tương tự, giúp lớp dịch vụ phía sau loại trừ kịp thời và cảnh báo không phát hiện thấy thực phẩm. Phân bố số lượng ảnh của các tập dữ liệu con được trình bày ở Bảng \ref{tab:ch2_vietfood68_split}.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.20\textwidth}|>{\centering\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.50\textwidth}|}
+    \caption{Phân chia dữ liệu huấn luyện và kiểm thử trên VietFood68}
+    \label{tab:ch2_vietfood68_split} \\
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Tập dữ liệu}} & \multicolumn{1}{|c|}{\textbf{Số lượng ảnh}} & \multicolumn{1}{|c|}{\textbf{Đặc điểm và vai trò sử dụng}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Tập dữ liệu}} & \multicolumn{1}{|c|}{\textbf{Số lượng ảnh}} & \multicolumn{1}{|c|}{\textbf{Đặc điểm và vai trò sử dụng}} \\
+    \hline
+    \endhead
+        Huấn luyện & 161.733 & Dữ liệu đã được tăng cường trước từ khoảng 30.000 ảnh gốc nhằm bổ sung đa dạng góc chụp và điều kiện ánh sáng. \\
+        \hline
+        Kiểm định & 6.602 & Đánh giá độ hội tụ sau mỗi chu kỳ huấn luyện để lựa chọn bộ trọng số tốt nhất và kích hoạt dừng sớm. \\
+        \hline
+        Kiểm thử & 3.284 & Gồm 5.670 đối tượng gán nhãn, 75 ảnh nền và không có tệp lỗi; dùng đánh giá khách quan mô hình sau huấn luyện. \\
+        \hline
+\end{longtable}
+\endgroup
+
+Toàn bộ 68 lớp của tập VietFood68 được phân nhóm rõ ràng như Bảng \ref{tab:ch2_vietfood68_groups} và được ánh xạ trực tiếp tới bảng dữ liệu dinh dưỡng trong cơ sở dữ liệu PostgreSQL để phục vụ bước quy đổi năng lượng, chất đạm, tinh bột và chất béo sau khi nhận diện.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.63\textwidth}|}
+    \caption{Phân nhóm 68 lớp đối tượng trong bộ dữ liệu VietFood68}
+    \label{tab:ch2_vietfood68_groups} \\
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Nhóm phân loại}} & \multicolumn{1}{|c|}{\textbf{Các lớp trong bộ dữ liệu}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Nhóm phân loại}} & \multicolumn{1}{|c|}{\textbf{Các lớp trong bộ dữ liệu}} \\
+    \hline
+    \endhead
+        Món nước và bún phở & Phở, Bún, Bún bò Huế, Bún riêu, Bún mắm, Bún chả cá, Hủ tiếu, Bánh canh, Mì, Mì Quảng, Cao lầu, Cháo lòng, Súp cua, Lẩu, Canh. \\
+        \hline
+        Món cơm và xôi & Cơm, Cơm tấm, Cơm chiên dương châu, Cơm chiên gà, Xôi. \\
+        \hline
+        Món bánh và món cuốn & Bánh mì, Bánh cuốn, Bánh xèo, Bánh khọt, Bánh bèo, Bánh chưng, Bánh tráng, Bánh tráng trộn, Gỏi cuốn, Chả giò, Bún chả, Bún đậu. \\
+        \hline
+        Món mặn, thịt và hải sản & Bò kho, Bò lá lốt, Thịt kho, Thịt nướng, Heo quay, Thịt bò, Thịt heo, Thịt gà, Lòng heo, Cá, Tôm, Cua, Mực, Ốc, Chả, Trứng, Đậu hũ, Khổ qua thịt, Nui xào bò, Hamburger, Khoai tây chiên. \\
+        \hline
+        Rau củ và đồ ăn kèm & Rau, Salad, Nộm hoa chuối, Bông cải, Cà chua, Cà rốt, Dưa leo, Dưa chua, Cà pháo, Củ kiệu, Ớt chuông, Nấm, Chanh, Phô mai. \\
+        \hline
+        Lớp đối chứng & Con người dùng để nhận biết và lọc bỏ khung hình không phải món ăn. \\
+        \hline
+\end{longtable}
+\endgroup
+
+Mỗi bức ảnh trong bộ dữ liệu đi kèm một tệp nhãn văn bản theo định dạng chuẩn YOLO, trong đó mỗi dòng biểu diễn tọa độ của một món ăn xuất hiện trong ảnh theo công thức:
+\begin{equation}
+    \langle c \rangle \quad \langle x_{\text{center}} \rangle \quad \langle y_{\text{center}} \rangle \quad \langle w \rangle \quad \langle h \rangle
+\end{equation}
+trong đó $c \in \{0, 1, \dots, 67\}$ là chỉ số lớp đối tượng, còn $(x_{\text{center}}, y_{\text{center}}, w, h)$ lần lượt là tọa độ tâm, chiều rộng và chiều cao của khung bao đã được chuẩn hóa về đoạn $[0, 1]$ theo kích thước ảnh gốc. Việc chuẩn hóa tọa độ về đoạn $[0, 1]$ giúp nhãn không bị phụ thuộc vào độ phân giải tuyệt đối của từng bức ảnh chụp từ các dòng điện thoại khác nhau.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[height=7.8cm,keepaspectratio]{yolo26m/labels.jpg}
+    \caption{Phân bố nhãn dữ liệu VietFood68}
+    \label{fig:ch2_labels_dist}
+\end{figure}
+
+Quan sát biểu đồ phân bố dữ liệu trên Hình \ref{fig:ch2_labels_dist}, có thể thấy các đối tượng món ăn tập trung phân bố mạnh ở vùng trung tâm khung hình (biểu đồ nhiệt tọa độ tâm $(x, y)$ đậm quanh điểm $(0.5, 0.5)$) và kích thước khung bao trải rộng từ những chi tiết nhỏ khoảng $0.1$ chiều ảnh cho tới những tô món nước lớn chiếm tới $0.6$--$0.8$ chiều ảnh. Sự đa dạng tỷ lệ này đặt ra yêu cầu mạng nơ-ron phải tổng hợp được đặc trưng ở nhiều tỷ lệ không gian khác nhau.
+
+\subsection{Tiền xử lý và chiến lược tăng cường dữ liệu}
+\label{sec:2.2.2}
+
+Ảnh bữa ăn do người dùng chụp thực tế thường có kích thước và tỷ lệ khung hình dọc hoặc ngang không đồng nhất. Trước khi đưa vào mạng học sâu, toàn bộ ảnh đầu vào được chuẩn hóa về kích thước $640 \times 640 \times 3$ bằng kỹ thuật co giãn giữ tỷ lệ kết hợp chèn viền đệm. Khác với phép kéo dãn trực tiếp dễ làm méo hình dạng tô phở hoặc đĩa cơm, kỹ thuật giữ tỷ lệ giúp bảo toàn cấu trúc hình học tự nhiên của món ăn, đồng thời các giá trị điểm ảnh được chia cho $255$ để đưa về miền $[0, 1]$ giúp quá trình tính toán gradient ổn định hơn.
+
+Trong quá trình thiết lập cấu hình huấn luyện trên Kaggle, một điểm kỹ thuật quan trọng cần lưu ý là tập dữ liệu huấn luyện gồm 161.733 ảnh đã được thực hiện tăng cường dữ liệu từ trước từ khoảng 30.000 ảnh gốc. Nếu tiếp tục bật các phép biến đổi màu sắc, xoay ảnh và ghép ảnh trực tuyến ở mức mặc định cao, dữ liệu sẽ bị biến dạng hai lần liên tiếp, làm sai lệch màu nước dùng hoặc kết cấu bề mặt đặc trưng của món ăn Việt Nam và khiến mô hình khó hội tụ. Vì vậy, đồ án chủ động giảm nhẹ các tham số tăng cường dữ liệu trực tuyến như tổng hợp ở Bảng \ref{tab:ch2_augmentation} và tắt hoàn toàn phép ghép bốn ảnh trong 10 chu kỳ cuối cùng để mô hình tinh chỉnh trực tiếp trên phân phối ảnh thật.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.26\textwidth}|>{\centering\arraybackslash}p{0.16\textwidth}|>{\raggedright\arraybackslash}p{0.46\textwidth}|}
+    \caption{Cấu hình tăng cường dữ liệu trực tuyến khi huấn luyện YOLO26m}
+    \label{tab:ch2_augmentation} \\
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Tham số}} & \multicolumn{1}{|c|}{\textbf{Giá trị}} & \multicolumn{1}{|c|}{\textbf{Lý do thiết kế}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Tham số}} & \multicolumn{1}{|c|}{\textbf{Giá trị}} & \multicolumn{1}{|c|}{\textbf{Lý do thiết kế}} \\
+    \hline
+    \endhead
+        Ghép bốn ảnh và ngưỡng tắt & 0,3 và 10 & Giảm tỷ lệ ghép ảnh xuống 30\% và tắt ở 10 chu kỳ cuối để ổn định ranh giới khung bao. \\
+        \hline
+        Lật ngang và lật dọc & 0,5 và 0,0 & Cho phép lật ngang đối xứng trái phải; tắt lật dọc vì món ăn và tô canh không bao giờ bị lật ngược khi chụp. \\
+        \hline
+        Tỷ lệ thu phóng và dịch chuyển & 0,2 và 0,05 & Co giãn nhẹ trong biên độ 20\% và dịch chuyển tối đa 5\%, tránh cắt mất phần rìa của các đối tượng đã cắt khung sẵn. \\
+        \hline
+        Nhiễu không gian màu HSV & 0,01; 0,3; 0,2 & Điều chỉnh nhẹ sắc độ, độ bão hòa và độ sáng để thích nghi ánh sáng đèn quán ăn mà không làm biến dạng màu tự nhiên. \\
+        \hline
+        Xoay góc và trộn hai ảnh & 0,0 và 0,0 & Tắt xoay góc và trộn đè ảnh để giữ nguyên đặc trưng kết cấu món ăn đã tăng cường sẵn. \\
+        \hline
+        Xóa vùng ngẫu nhiên & 0,4 & Che khuất một số vùng nhỏ ngẫu nhiên giúp mô hình nhận diện tốt ngay cả khi món ăn bị đũa, thìa hoặc tay che một phần. \\
+        \hline
+\end{longtable}
+\endgroup
+
+\subsection{Kiến trúc YOLO26m và quy trình huấn luyện}
+\label{sec:2.2.3}
+
+Để giải bài toán phát hiện nhiều món ăn với độ chính xác cao nhưng vẫn đảm bảo thời gian phản hồi nhanh trên ứng dụng di động, đồ án lựa chọn kiến trúc YOLO26m thuộc thư viện Ultralytics phiên bản 8.4.92. So với các biến thể nhỏ hơn như dòng nano hay small, biến thể medium mang lại năng lực biểu diễn sâu hơn để phân biệt các món có hình thái gần giống nhau như phở, bún bò Huế và hủ tiếu, trong khi vẫn nhẹ hơn đáng kể so với các dòng large hay extra-large. Sau bước hợp nhất các lớp tính toán khi suy luận, kiến trúc YOLO26m gồm 132 tầng, 20.401.880 tham số và khối lượng tính toán đạt 68,1 GFLOPs.
+
+Một điểm kiến trúc rất đáng chú ý ở thế hệ YOLO26m mà nhóm tìm hiểu được là khả năng dự đoán trực tiếp đầu ra hoàn chỉnh theo cơ chế không cần hậu xử lý loại bỏ khung trùng thủ công. Ở các thế hệ YOLO truyền thống, đầu mạng thường xuất ra hàng nghìn khung ứng viên dày đặc rồi phải chạy thêm thuật toán loại bỏ khung trùng lặp dựa trên ngưỡng chồng lấn, dễ gây sót món khi hai đĩa ăn đặt sát nhau và tốn thêm thời gian xử lý. Ngược lại, YOLO26m ánh xạ trực tiếp từ tensor ảnh đầu vào kích thước $(1, 3, 640, 640)$ qua ba khối chính để thu được tensor đầu ra cố định kích thước $(1, 300, 6)$, tương ứng tối đa 300 đối tượng tốt nhất kèm tọa độ khung bao, độ tin cậy và chỉ số lớp. Luồng xử lý tổng thể của mô hình được minh họa tại Hình \ref{fig:ch2_yolo26m_pipeline}.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.96\textwidth,keepaspectratio]{quy_trinh_nhan_dien_yolo26m.png}
+    \caption{Quy trình nhận diện món ăn bằng YOLO26m}
+    \label{fig:ch2_yolo26m_pipeline}
+\end{figure}
+
+Thay vì khởi tạo trọng số ngẫu nhiên từ đầu, đồ án áp dụng kỹ thuật học chuyển giao từ bộ trọng số tiền huấn luyện sẵn của YOLO26m để tận dụng khả năng trích xuất cạnh, màu sắc và kết cấu bề mặt đã học trên tập ảnh quy mô lớn, sau đó tinh chỉnh toàn bộ mạng cho bài toán 68 lớp món ăn Việt Nam. Quá trình huấn luyện được thực hiện trên môi trường Kaggle với GPU NVIDIA Tesla T4 bộ nhớ 16 GB, sử dụng PyTorch 2.10.0 hỗ trợ CUDA 12.8 và cơ chế tính toán độ chính xác hỗn hợp tự động để tiết kiệm bộ nhớ đồ họa và tăng tốc độ huấn luyện.
+
+Để đảm bảo so sánh công bằng với mô hình tham chiếu YOLOv10m của dự án nền tảng trước đó, nhóm sử dụng bộ tối ưu SGD với tốc độ học khởi đầu là 0,01, hệ số động lượng 0,937 và suy giảm trọng số 0,0005, kèm 3 chu kỳ khởi động tăng dần tốc độ học nhằm tránh gây sốc gradient ở giai đoạn đầu. Vì nền tảng Kaggle giới hạn thời gian chạy liên tục tối đa 12 giờ cho mỗi phiên, mô hình được huấn luyện 50 chu kỳ theo cơ chế tự động lưu điểm dừng sau mỗi 10 chu kỳ và khôi phục tiếp tục từ điểm dừng gần nhất; phiên chạy hoàn tất cuối cùng tiêu tốn 11,34 giờ. Các thông số huấn luyện chi tiết được ghi nhận tại Bảng \ref{tab:ch2_train_config}.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.27\textwidth}|>{\raggedright\arraybackslash}p{0.23\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|}
+    \caption{Môi trường phần cứng và siêu tham số huấn luyện YOLO26m}
+    \label{tab:ch2_train_config} \\
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Thông số cấu hình}} & \multicolumn{1}{|c|}{\textbf{Giá trị thực nghiệm}} & \multicolumn{1}{|c|}{\textbf{Ý nghĩa và giải thích}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Thông số cấu hình}} & \multicolumn{1}{|c|}{\textbf{Giá trị thực nghiệm}} & \multicolumn{1}{|c|}{\textbf{Ý nghĩa và giải thích}} \\
+    \hline
+    \endhead
+        Phần cứng và thư viện & Tesla T4 14.912 MiB & Chạy trên PyTorch 2.10.0, Ultralytics 8.4.92, bật độ chính xác hỗn hợp tự động. \\
+        \hline
+        Kích thước ảnh và lô & Ảnh 640, kích thước lô 16 & Lô 32 gây tràn bộ nhớ trên GPU 16 GB nên chọn lô 16 để huấn luyện ổn định. \\
+        \hline
+        Số chu kỳ và dừng sớm & 50 chu kỳ, ngưỡng 15 & Tự động dừng nếu 15 chu kỳ liên tiếp không cải thiện; phiên cuối chạy hết 11,34 giờ. \\
+        \hline
+        Bộ tối ưu & SGD & Tốc độ học đầu 0,01; hệ số cuối 0,01; động lượng 0,937; suy giảm trọng số 0,0005. \\
+        \hline
+        Trọng số hàm mất mát & Hồi quy 7,5; lớp 0,5; biên 1,5 & Cân bằng giữa độ khớp khung bao, phân loại 68 lớp và tinh chỉnh cạnh khung. \\
+        \hline
+\end{longtable}
+\endgroup
+
+Trong mỗi bước lan truyền ngược, hàm mất mát tổng hợp được tối ưu là tổ hợp tuyến tính của ba thành phần:
+\begin{equation}
+    \mathcal{L}_{\text{total}} = 7.5\,\mathcal{L}_{\text{box}} + 0.5\,\mathcal{L}_{\text{cls}} + 1.5\,\mathcal{L}_{\text{dfl}}
+\end{equation}
+Trong công thức trên, $\mathcal{L}_{\text{box}}$ là hàm mất mát hồi quy khung bao đo mức độ sai lệch về vị trí tâm, tỷ lệ cạnh và phần giao giữa khung dự đoán với khung nhãn chuẩn; $\mathcal{L}_{\text{cls}}$ là hàm mất mát phân loại xác định đúng nhãn trong 68 lớp; còn $\mathcal{L}_{\text{dfl}}$ là hàm mất mát phân bố biên giúp mô hình học phân bố xác suất vị trí bốn cạnh khung bao sắc nét hơn ngay cả khi ranh giới giữa các món trong đĩa bị mờ hoặc chồng lấn.
+
+\subsection{Kết quả thực nghiệm và phân tích sai số}
+\label{sec:2.2.4}
+
+Để đánh giá khách quan chất lượng mô hình sau huấn luyện trên tập kiểm thử độc lập gồm 3.284 ảnh với 5.670 đối tượng, đồ án sử dụng hệ thống các độ đo chuẩn trong bài toán phát hiện đối tượng. Độ đo nền tảng đầu tiên là tỷ lệ giao trên hợp IoU, đo mức độ trùng khớp diện tích giữa khung bao dự đoán và khung bao thực tế. Với một ngưỡng IoU xác định, các chỉ số độ chính xác, độ phủ và trung bình điều hòa $F_1$ được tính theo công thức:
+\begin{equation}
+    \text{Precision} = \frac{TP}{TP + FP},\; \text{Recall} = \frac{TP}{TP + FN},\; F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}
+\end{equation}
+Trong đó, $TP$ là số món ăn được nhận diện đúng lớp và có khung bao trùng khớp đạt ngưỡng; $FP$ là số dự đoán nhầm nhãn hoặc sai vị trí; $FN$ là số món ăn có trong ảnh nhưng mô hình bỏ sót. Từ đường cong quan hệ giữa Precision và Recall trên từng lớp, giá trị trung bình của diện tích dưới đường cong trên toàn bộ 68 lớp tạo thành chỉ số mAP@0,5 khi xét tại ngưỡng $\text{IoU} = 0.5$. Để đánh giá khắt khe hơn về độ khớp khung bao, chỉ số mAP@0,5:0,95 tính trung bình trên 10 ngưỡng IoU từ $0.5$ đến $0.95$ với bước nhảy $0.05$.
+
+Bảng \ref{tab:ch2_model_comparison} tổng hợp kết quả đo đạc thực tế trên tập kiểm thử của mô hình YOLO26m đề xuất và đối chiếu với mốc tham chiếu YOLOv10m trong dự án nền tảng. Kết quả cho thấy khi sử dụng cùng bộ tối ưu SGD và kích thước ảnh đầu vào 640, mô hình YOLO26m đạt chỉ số mAP@0,5 bằng 0,9581, cao hơn 2,41 điểm phần trăm so với mức 0,9340 của YOLOv10m. Đồng thời, độ chính xác trung bình đạt 0,9204 và độ phủ đạt 0,9199 cho thấy mô hình đạt trạng thái cân bằng tốt, vừa ít nhận diện nhầm món lạ vừa hạn chế bỏ sót món trong mâm cơm nhiều thành phần. Về tốc độ xử lý trên GPU Tesla T4, thời gian suy luận thuần đạt 8,3 ms mỗi ảnh trên tập kiểm định và 21,0 ms mỗi ảnh trên tập kiểm thử.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\centering\arraybackslash}p{0.26\textwidth}|>{\centering\arraybackslash}p{0.28\textwidth}|}
+    \caption{So sánh hiệu năng giữa YOLOv10m và YOLO26m trên tập kiểm thử}
+    \label{tab:ch2_model_comparison} \\
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.34\textwidth}|}{\textbf{Chỉ số đánh giá}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.26\textwidth}|}{\textbf{YOLOv10m (Tham chiếu)}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.28\textwidth}|}{\textbf{YOLO26m (Đề xuất)}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.34\textwidth}|}{\textbf{Chỉ số đánh giá}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.26\textwidth}|}{\textbf{YOLOv10m (Tham chiếu)}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.28\textwidth}|}{\textbf{YOLO26m (Đề xuất)}} \\
+    \hline
+    \endhead
+        mAP@0,5 & 0,9340 & 0,9581 (+0,0241) \\
+        \hline
+        mAP@0,5:0,95 & Không công bố & 0,8396 \\
+        \hline
+        Precision trung bình & Không công bố & 0,9204 \\
+        \hline
+        Recall trung bình & Không công bố & 0,9199 \\
+        \hline
+        Bộ tối ưu & SGD & SGD \\
+        \hline
+        Thời gian suy luận trên GPU T4 & -- & 8,3 ms (Kiểm định) và 21,0 ms (Kiểm thử) \\
+        \hline
+\end{longtable}
+\endgroup
+
+Hình \ref{fig:ch2_training_curves} ghi lại diễn biến các hàm mất mát trên tập huấn luyện và các độ đo trên tập kiểm định trong giai đoạn tinh chỉnh cuối từ chu kỳ 45 đến chu kỳ 50 sau khi khôi phục điểm lưu trung gian trên Kaggle. Quan sát đồ thị cho thấy hàm mất mát khung bao và mất mát phân bố biên tiếp tục giảm đều về mức 0,442 và 0,0043 tại chu kỳ 50, trong khi chỉ số mAP@0,5 trên tập kiểm định duy trì ổn định quanh mức 0,950, vượt xa đường nét đứt màu đỏ đánh dấu mốc tham chiếu 0,934 của YOLOv10m.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.90\textwidth,keepaspectratio]{yolo26m/training_curves.png}
+    \caption{Đường cong huấn luyện giai đoạn cuối YOLO26m}
+    \label{fig:ch2_training_curves}
+\end{figure}
+
+Để khảo sát sự đánh đổi giữa độ chính xác và độ phủ khi thay đổi ngưỡng lọc tin cậy trên tập kiểm thử độc lập, Hình \ref{fig:ch2_pr_f1_curves} trình bày hai đường cong đánh giá đặc trưng. Đường cong Precision--Recall áp sát gần góc trên bên phải với diện tích dưới đường cong đạt 0,958, phản ánh mô hình giữ được độ chính xác cao ngay cả khi nâng độ phủ lên trên 0,90. Ở biểu đồ $F_1$ theo ngưỡng tin cậy, giá trị $F_1$ trung bình của toàn bộ 68 lớp đạt đỉnh 0,92 và duy trì ổn định trên một dải ngưỡng rộng từ 0,2 đến 0,6. Kết quả thực nghiệm này là cơ sở trực tiếp để nhóm chọn ngưỡng tin cậy 0,40 tại dịch vụ AI và ngưỡng lọc 0,45 tại máy chủ Spring Boot nhằm cân bằng tốt giữa việc tránh bỏ sót món ăn và hạn chế cảnh báo nhầm.
+
+\begin{figure}[!htb]
+    \centering
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,keepaspectratio]{yolo26m/BoxPR_curve.png}
+        \caption{Đường cong Precision--Recall}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.47\textwidth}
+        \centering
+        \includegraphics[width=\textwidth,keepaspectratio]{yolo26m/BoxF1_curve.png}
+        \caption{Đường cong F1 theo ngưỡng tin cậy}
+    \end{subfigure}
+    \caption{Đường cong Precision--Recall và F1 trên tập kiểm thử}
+    \label{fig:ch2_pr_f1_curves}
+\end{figure}
+
+Nhằm kiểm tra chi tiết hiện tượng nhầm lẫn giữa các lớp món ăn với nhau, Hình \ref{fig:ch2_confusion_matrix} minh họa ma trận nhầm lẫn đã chuẩn hóa trên 68 lớp của tập kiểm thử. Phần lớn xác suất dự đoán tập trung đậm dọc theo đường chéo chính, chứng tỏ mô hình phân biệt tốt phần lớn món ăn Việt Nam. Một số ít tỷ lệ nhầm lẫn xuất hiện ở các lớp món phụ kích thước nhỏ hoặc ở ranh giới với lớp nền khi đối tượng bị che khuất một phần.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[height=8.2cm,keepaspectratio]{yolo26m/confusion_matrix_normalized.png}
+    \caption{Ma trận nhầm lẫn chuẩn hóa trên 68 lớp}
+    \label{fig:ch2_confusion_matrix}
+\end{figure}
+
+Kết quả nhận diện trực quan trên một lô ảnh thuộc tập kiểm thử được trình bày tại Hình \ref{fig:ch2_val_predictions}. Có thể quan sát thấy mô hình khoanh vùng chính xác từng món riêng biệt trong cùng một khung hình, kể cả các món đặt sát cạnh nhau trên đĩa hoặc tô có nhiều thành phần đi kèm như cơm, thịt, trứng và rau, với độ tin cậy phổ biến từ 0,7 đến 0,9.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.88\textwidth,keepaspectratio]{yolo26m/val_batch0_pred.jpg}
+    \caption{Kết quả nhận diện minh họa trên tập kiểm thử}
+    \label{fig:ch2_val_predictions}
+\end{figure}
+
+Khi đi sâu thống kê hiệu năng trên từng lớp của tập kiểm thử (Bảng \ref{tab:ch2_per_class_analysis}), nhóm rút ra hai quy luật rõ rệt về đặc trưng thị giác. Nhóm các món hoàn chỉnh có hình thái và màu sắc đặc trưng như nui xào bò, bún chả cá, cơm chiên dương châu, bánh xèo, bún riêu, thịt kho và bò kho đạt chỉ số mAP@0,5 từ 0,992 đến 0,995 và độ phủ tiến sát 1,000; lớp đối chứng Con người cũng đạt mAP@0,5 tới 0,989 giúp lọc rất hiệu quả các ảnh chụp nhầm. Ngược lại, nhóm các thành phần phụ có diện tích nhỏ như dưa leo, bông cải, cà rốt và phô mai đạt kết quả thấp hơn (0,827 đến 0,879) vì chúng thường bị cắt lát mỏng, thay đổi hình dáng khi nấu chín hoặc bị che lấp một phần dưới lớp cơm và thịt. Để xử lý tình huống này trong ứng dụng thực tế, API suy luận trả về danh sách toàn bộ món phát hiện được sắp xếp giảm dần theo độ tự tin để người dùng xác nhận nhanh hoặc điều chỉnh lại khẩu phần trước khi lưu nhật ký.
+
+\begingroup
+\renewcommand{\arraystretch}{1.22}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.20\textwidth}|>{\raggedright\arraybackslash}p{0.13\textwidth}|>{\centering\arraybackslash}p{0.14\textwidth}|>{\centering\arraybackslash}p{0.20\textwidth}|>{\raggedright\arraybackslash}p{0.19\textwidth}|}
+    \caption{Phân tích độ chính xác một số lớp tiêu biểu trên tập kiểm thử}
+    \label{tab:ch2_per_class_analysis} \\
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.20\textwidth}|}{\textbf{Lớp đối tượng}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.13\textwidth}|}{\textbf{Nhóm món}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.14\textwidth}|}{\textbf{mAP@0,5}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.20\textwidth}|}{\textbf{mAP@0,5:0,95}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.19\textwidth}|}{\textbf{Nhận xét thực nghiệm}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.20\textwidth}|}{\textbf{Lớp đối tượng}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.13\textwidth}|}{\textbf{Nhóm món}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.14\textwidth}|}{\textbf{mAP@0,5}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.20\textwidth}|}{\textbf{mAP@0,5:0,95}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.19\textwidth}|}{\textbf{Nhận xét thực nghiệm}} \\
+    \hline
+    \endhead
+        Nui xào bò & Món chính & 0,995 & 0,943 & Độ phủ đạt 1,000, hình thái sợi nui và thịt bò rất dễ phân biệt. \\
+        \hline
+        Bún chả cá & Món nước & 0,995 & 0,913 & Độ phủ đạt 1,000 nhờ màu nước dùng và lát chả cá đặc trưng. \\
+        \hline
+        Cơm chiên dương châu & Món cơm & 0,994 & 0,964 & Hạt cơm vàng kèm topping dễ định vị chính xác ranh giới đĩa. \\
+        \hline
+        Bánh xèo, Bún riêu, Thịt kho & Món Việt & 0,994 & 0,919--0,951 & Kết quả ổn định cao trên nhiều góc chụp thực tế. \\
+        \hline
+        Bò kho & Món hầm & 0,992 & 0,974 & Đạt độ khớp khung cao nhất nhờ màu nước dùng đặc thù. \\
+        \hline
+        Con người & Đối chứng & 0,989 & 0,853 & Lọc chính xác các ảnh chụp người không phải món ăn. \\
+        \hline
+        Dưa leo & Món kèm & 0,879 & 0,729 & Thường thái lát mỏng và nằm rải rác bên rìa đĩa cơm. \\
+        \hline
+        Bông cải, Cà rốt & Thành phần nhỏ & 0,847--0,870 & 0,616--0,703 & Diện tích điểm ảnh nhỏ và dễ bị che khuất trong món xào trộn. \\
+        \hline
+        Phô mai & Thành phần phụ & 0,827 & 0,736 & Biến thiên lớn về hình dạng từ miếng vuông, lát mỏng đến sợi tan chảy. \\
+        \hline
+\end{longtable}
+\endgroup
+
+\subsection{Triển khai dịch vụ suy luận và xuất chuẩn ONNX}
+\label{sec:2.2.5}
+
+Sau khi hoàn tất huấn luyện và đánh giá mô hình, bước tiếp theo là đóng gói mô hình thành một dịch vụ API độc lập để ứng dụng di động và máy chủ chính gọi sử dụng. Trong đồ án, dịch vụ nhận diện món ăn được triển khai trên nền tảng điện toán đám mây không máy chủ Modal kết hợp với FastAPI. Môi trường thực thi sử dụng hệ điều hành Debian rút gọn cùng Python 3.11, cài đặt thư viện Ultralytics, FastAPI, Pillow và các thư viện xử lý ảnh hệ thống của OpenCV, được cấp phát tài nguyên gồm 1 nhân CPU và 2.048 MB RAM. Để tối ưu chi phí vận hành mà vẫn giữ thời gian phản hồi nhanh, dịch vụ áp dụng cơ chế tự động giữ ấm container trong 15 giây sau mỗi lượt gọi rồi mới thu hồi tài nguyên, đồng thời nạp sẵn tệp trọng số PyTorch best.pt dung lượng 42,2 MB vào bộ nhớ RAM đúng một lần khi container khởi động.
+
+Khi có yêu cầu gửi ảnh tới điểm cuối POST, dịch vụ FastAPI đọc luồng byte ảnh, chuyển đổi về không gian màu RGB và gọi suy luận ở ngưỡng tin cậy tối thiểu 0,40. Kết quả JSON trả về bao gồm trạng thái phát hiện, tên món có độ tin cậy cao nhất và toàn bộ danh sách các món phát hiện được sắp xếp giảm dần theo xác suất. Ở tầng máy chủ Spring Boot, dữ liệu này tiếp tục đi qua quy trình hậu xử lý nghiệp vụ chặt chẽ: kiểm tra tính hợp lệ và giới hạn dung lượng tệp ảnh đầu vào, giữ lại các món đạt ngưỡng tin cậy từ 0,45 trở lên, loại bỏ hoàn toàn lớp đối chứng Con người, chuẩn hóa tên nhãn về chữ thường không dấu tiếng Việt theo chuẩn Unicode NFD để khử trùng lặp, truy vấn hàng loạt bảng món ăn trong PostgreSQL lấy thông tin năng lượng cùng đa lượng chuẩn và tự động đối chiếu với danh sách nguyên liệu gây dị ứng của từng người dùng.
+
+Song song với bản triển khai chạy trực tiếp trọng số PyTorch trên Modal, nhóm cũng đã thực hiện xuất thử nghiệm mô hình tốt nhất sang chuẩn mở ONNX với phiên bản opset 20 và tối ưu hóa đồ thị tính toán, thu được tệp best.onnx dung lượng 78,1 MB với đầu vào $(1, 3, 640, 640)$ và đầu ra $(1, 300, 6)$. Lý do tệp chuẩn ONNX có dung lượng lớn hơn tệp PyTorch gốc là vì trọng số gốc được Ultralytics lưu ở độ chính xác dấu phẩy động 16-bit nên chỉ chiếm 42,2 MB, trong khi quá trình xuất ONNX mặc định chuyển về độ chính xác 32-bit để tương thích tối đa khi chạy trên CPU. Bảng \ref{tab:ch2_pt_vs_onnx} tổng hợp sự khác nhau giữa hai định dạng này nhằm làm rõ lý do hiện tại chọn triển khai tệp PyTorch trên Modal để tận dụng pipeline tiền xử lý và hậu xử lý đồng bộ, đồng thời chuẩn bị sẵn tệp ONNX cho hướng tối ưu tốc độ trên CPU hoặc tích hợp trực tiếp lên thiết bị di động ở giai đoạn mở rộng.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.21\textwidth}|>{\raggedright\arraybackslash}p{0.33\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|}
+    \caption{So sánh hai định dạng mô hình đã xuất từ YOLO26m}
+    \label{tab:ch2_pt_vs_onnx} \\
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.21\textwidth}|}{\textbf{Tiêu chí so sánh}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.33\textwidth}|}{\textbf{Định dạng PyTorch (Đang triển khai)}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.34\textwidth}|}{\textbf{Định dạng ONNX (Dự phòng mở rộng)}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.21\textwidth}|}{\textbf{Tiêu chí so sánh}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.33\textwidth}|}{\textbf{Định dạng PyTorch (Đang triển khai)}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.34\textwidth}|}{\textbf{Định dạng ONNX (Dự phòng mở rộng)}} \\
+    \hline
+    \endhead
+        Dung lượng và độ chính xác số & 42,2 MB do trọng số được lưu ở dạng 16-bit. & 78,1 MB do đồ thị xuất mặc định ở chuẩn 32-bit cho CPU. \\
+        \hline
+        Phụ thuộc thư viện khi chạy & Cần cài đặt Ultralytics và PyTorch; tự động hóa toàn bộ bước chuẩn hóa ảnh và ánh xạ 68 tên lớp. & Chỉ cần thư viện ONNX Runtime gọn nhẹ khoảng 50 MB, tách rời hoàn toàn khỏi PyTorch. \\
+        \hline
+        Vai trò trong hệ thống & Bảo đảm độ ổn định và tính nhất quán tuyệt đối giữa kết quả đánh giá và API thực tế. & Sẵn sàng thay thế khi cần giảm kích thước container, tăng tốc suy luận trên CPU hoặc nhúng đa nền tảng. \\
+        \hline
+\end{longtable}
+\endgroup
+
+\section{Mô hình gợi ý thực đơn cá nhân hóa lai}
+\label{sec:2.3}
+
+\subsection{Không gian vector đặc trưng 12 chiều và độ tương đồng Cosine}
+\label{sec:2.3.1}
+
+Bài toán thứ hai trong hệ thống là tự động lập thực đơn theo ngày hoặc theo tuần phù hợp với nhu cầu năng lượng, sở thích khẩu vị, bệnh lý nền và ngân sách của từng cá nhân. Nếu giao hoàn toàn việc lên thực đơn cho mô hình ngôn ngữ lớn, hệ thống sẽ gặp ba nhược điểm lớn: mô hình dễ gợi ý các món không tồn tại trong kho dữ liệu, cộng sai tổng lượng calo hoặc đường trong ngày và không đảm bảo cấu trúc bữa ăn truyền thống của người Việt. Vì vậy, đồ án tự thiết kế một mô hình gợi ý thực đơn lai kết hợp giữa biểu diễn không gian vector sở thích, luật lâm sàng và thuật toán tối ưu đa mục tiêu thực thi trực tiếp trong bộ nhớ máy chủ.
+
+Để máy tính có thể đo lường khẩu vị ăn uống một cách định lượng, mỗi món ăn $f$ trong cơ sở dữ liệu và hồ sơ sở thích của người dùng $u$ đều được ánh xạ vào cùng một không gian vector đặc trưng gồm 12 chiều $\mathbf{v} \in [0, 1]^{12}$, trong đó mỗi tọa độ nằm trong đoạn $[0, 1]$ biểu thị mức độ hiện diện của nhóm nguyên liệu chính, phương pháp chế biến và hương vị chủ đạo như mô tả ở Bảng \ref{tab:ch2_vector_12d}.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\centering\arraybackslash}p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.53\textwidth}|}
+    \caption{Ý nghĩa 12 chiều đặc trưng trong không gian món ăn và sở thích}
+    \label{tab:ch2_vector_12d} \\
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Chỉ số}} & \multicolumn{1}{|c|}{\textbf{Tên thuộc tính}} & \multicolumn{1}{|c|}{\textbf{Ý nghĩa ngữ nghĩa ẩm thực}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Chỉ số}} & \multicolumn{1}{|c|}{\textbf{Tên thuộc tính}} & \multicolumn{1}{|c|}{\textbf{Ý nghĩa ngữ nghĩa ẩm thực}} \\
+    \hline
+    \endhead
+        0 & Món nước & Các món có nhiều nước dùng như phở, bún, hủ tiếu và canh. \\
+        \hline
+        1 & Món khô & Các món ăn khô như cơm, bánh mì, món xào hoặc món trộn. \\
+        \hline
+        2 & Thịt bò & Món ăn có thành phần đạm chính chế biến từ thịt bò. \\
+        \hline
+        3 & Thịt heo & Món ăn có thành phần đạm chính chế biến từ thịt heo. \\
+        \hline
+        4 & Thịt gia cầm & Món ăn có thành phần đạm chính từ thịt gà hoặc thịt vịt. \\
+        \hline
+        5 & Hải sản & Món thủy hải sản như cá, tôm, cua, mực và ốc. \\
+        \hline
+        6 & Món chay & Món ăn thuần thực vật gồm rau củ, nấm hoặc đậu phụ. \\
+        \hline
+        7 & Chiên rán nhiều dầu & Món chế biến bằng phương pháp chiên ngập dầu, rán hoặc xào béo. \\
+        \hline
+        8 & Hấp luộc thanh đạm & Món chế biến bằng cách hấp, luộc ít dầu mỡ. \\
+        \hline
+        9 & Vị cay & Món ăn có hương vị cay nồng đặc trưng. \\
+        \hline
+        10 & Vị ngọt & Món ăn có vị ngọt rõ rệt hoặc chứa lượng đường cao. \\
+        \hline
+        11 & Giàu chất đạm & Món có hàm lượng protein cao hỗ trợ xây dựng và duy trì cơ bắp. \\
+        \hline
+\end{longtable}
+\endgroup
+
+Mức độ hợp khẩu vị giữa vector sở thích hiệu dụng của người dùng $\mathbf{p}_{\text{eff}} \in [0, 1]^{12}$ và vector đặc trưng của từng món ăn $\mathbf{v}_f \in [0, 1]^{12}$ được tính thông qua độ tương đồng Cosine. Về mặt hình học, độ tương đồng Cosine đo góc hợp bởi hai vector trong không gian 12 chiều nên phản ánh tỷ lệ tương đồng về phong cách ăn uống thay vì bị ảnh hưởng bởi độ lớn tuyệt đối. Khi một trong hai vector chưa có dữ liệu (vector bằng không), hệ thống trả về giá trị trung lập là $0.5$ để không làm thiên lệch quá trình lựa chọn:
+\begin{equation}
+    \text{sim}(\mathbf{p}_{\text{eff}}, \mathbf{v}_f) =
+    \begin{cases}
+        \operatorname{clip}_{[0,1]}\!\left(\dfrac{\mathbf{p}_{\text{eff}} \cdot \mathbf{v}_f}{\|\mathbf{p}_{\text{eff}}\|_2 \, \|\mathbf{v}_f\|_2}\right), & \text{nếu } \|\mathbf{p}_{\text{eff}}\|_2 > 0 \text{ và } \|\mathbf{v}_f\|_2 > 0 \\[8pt]
+        0.5, & \text{ngược lại}
+    \end{cases}
+\end{equation}
+
+\subsection{Mặt nạ lâm sàng và học thích nghi sở thích trực tuyến}
+\label{sec:2.3.2}
+
+Một thách thức thực tế khi thiết kế hệ gợi ý trong lĩnh vực y tế là sở thích cá nhân đôi khi xung đột trực tiếp với chỉ định sức khỏe, chẳng hạn người mắc bệnh tiểu đường nhưng vẫn có thói quen thích ăn đồ ngọt hoặc đồ chiên rán. Để dung hòa giữa cá nhân hóa và an toàn lâm sàng, trước khi tính độ tương đồng Cosine, vector sở thích gốc $\mathbf{p}_{\text{raw}}$ của người dùng được nhân với một bộ hệ số suy giảm theo từng bệnh lý mạn tính gọi là mặt nạ lâm sàng. Bảng \ref{tab:ch2_clinical_masks} trình bày các quy tắc mặt nạ cùng ràng buộc cứng và cảnh báo y khoa đi kèm cho bốn nhóm bệnh lý nền được hỗ trợ trong hệ thống.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.21\textwidth}|>{\raggedright\arraybackslash}p{0.29\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|}
+    \caption{Quy tắc mặt nạ lâm sàng và cảnh báo theo bệnh lý nền}
+    \label{tab:ch2_clinical_masks} \\
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.21\textwidth}|}{\textbf{Bệnh lý nền}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.29\textwidth}|}{\textbf{Hệ số mặt nạ trên vector 12D}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.38\textwidth}|}{\textbf{Ràng buộc cứng và cảnh báo y khoa}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.21\textwidth}|}{\textbf{Bệnh lý nền}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.29\textwidth}|}{\textbf{Hệ số mặt nạ trên vector 12D}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.38\textwidth}|}{\textbf{Ràng buộc cứng và cảnh báo y khoa}} \\
+    \hline
+    \endhead
+        Tiểu đường (tuýp 1 và tuýp 2) & Vị ngọt nhân 0,0; chiên rán nhân 0,3 & Loại hoàn toàn món trên 10 g đường mỗi khẩu phần; giới hạn tổng đường không quá 25 g mỗi ngày. \\
+        \hline
+        Tăng huyết áp & Chiên rán nhân 0,3; món nước nhân 0,6 & Giảm ưu tiên món nhiều nước dùng và chiên rán; xuất cảnh báo do cơ sở dữ liệu chưa có định lượng Natri. \\
+        \hline
+        Bệnh gút & Hải sản nhân 0,1; thịt bò nhân 0,3; thịt heo nhân 0,4 & Giảm mạnh ưu tiên hải sản và thịt đỏ; xuất cảnh báo do cơ sở dữ liệu chưa có định lượng Purine. \\
+        \hline
+        Bệnh thận mạn & Giàu đạm nhân 0,2; chiên rán nhân 0,4; món nước nhân 0,5 & Hạn chế món quá giàu đạm và nhiều nước dùng; xuất cảnh báo do thiếu định lượng Kali, Phốt pho và Natri. \\
+        \hline
+\end{longtable}
+\endgroup
+
+Bên cạnh việc điều chỉnh theo bệnh lý, khẩu vị của người dùng cũng có thể thay đổi theo thời gian. Thay vì bắt người dùng khảo sát lại sở thích, hệ thống tích hợp cơ chế học thích nghi trực tuyến theo công thức trung bình trượt hàm mũ EMA. Mỗi khi người dùng ghi nhận một bữa ăn thực tế thông qua nhập tay, quét mã vạch hoặc chụp ảnh nhận diện AI, vector sở thích được cập nhật dịch chuyển một bước nhỏ về phía đặc trưng của món vừa ăn với tốc độ học $\alpha = 0.05$:
+\begin{equation}
+    \mathbf{p}^{(t+1)} = \operatorname{clip}_{[0,1]}\!\left((1 - \alpha)\,\mathbf{p}^{(t)} + \alpha\,\mathbf{v}_{\text{logged}}\right), \qquad \alpha = 0.05
+\end{equation}
+Việc chọn $\alpha = 0.05$ có ý nghĩa giúp hồ sơ sở thích thay đổi mượt mà theo thói quen dài hạn (khoảng 5\% trọng số cho bữa ăn mới và giữ lại 95\% lịch sử tích lũy), tránh hiện tượng thay đổi đột ngột chỉ vì một bữa ăn thử nghiệm. Quan trọng hơn, bộ đồng bộ sở thích chủ động bỏ qua các bản ghi nhật ký sinh ra từ việc người dùng bấm áp dụng thực đơn gợi ý và các món chưa có vector đặc trưng. Quy tắc này giúp ngăn chặn vòng lặp tự củng cố, đảm bảo hệ thống chỉ học từ hành vi lựa chọn ăn uống tự nguyện thực tế của người dùng.
+
+\subsection{Thuật toán sinh và tối ưu thực đơn ba pha}
+\label{sec:2.3.3}
+
+Với đầu vào gồm mục tiêu năng lượng $C_{\text{goal}}$, mục tiêu chất đạm $P_{\text{goal}}$, trần ngân sách tối đa theo yêu cầu, tập bệnh lý nền, danh sách nguyên liệu dị ứng và tập món ăn đã dùng trong những ngày gần đây, thuật toán sinh thực đơn thực thi theo ba pha liên tiếp như minh họa ở Hình \ref{fig:ch2_mealplan_3phase}.
+
+\begin{figure}[!htb]
+    \centering
+    \includegraphics[width=0.94\textwidth,keepaspectratio]{so_do_3_pha.png}
+    \caption{Quy trình thuật toán gợi ý thực đơn ba pha}
+    \label{fig:ch2_mealplan_3phase}
+\end{figure}
+
+Trong Pha 1, thuật toán tiến hành lọc ràng buộc cứng và xây dựng các tổ hợp món ăn theo đúng văn hóa ẩm thực Việt Nam. Toàn bộ món ăn đã xóa, sản phẩm đóng gói từ nguồn mở bên ngoài, món chứa thành phần gây dị ứng cho người dùng, món có giá tham khảo vượt trần ngân sách nới lỏng (ngân sách mục tiêu cộng biên độ linh hoạt 100.000 đồng) và món có lượng đường trên 10 g đối với người tiểu đường đều bị loại bỏ ngay từ đầu. Năng lượng cả ngày được phân bổ cho bốn buổi ăn theo tỷ lệ Sáng 25\%, Trưa 35\%, Tối 30\% và Bữa phụ 10\%; trường hợp không có ứng viên bữa phụ đạt chuẩn năng lượng không quá 320 kcal, tỷ lệ cho ba bữa chính được chuẩn hóa lại lần lượt là $25/90$, $35/90$ và $30/90$. Điểm đặc sắc của pha này là cách tổ hợp bữa ăn: bữa sáng ưu tiên chọn một món hoàn chỉnh như phở, bún, bánh mì hoặc xôi; trong khi bữa trưa và bữa tối xây dựng tối đa 1.500 tổ hợp mâm cơm gia đình gồm 3 đến 4 món theo cấu trúc chuẩn gồm tinh bột nền, món đạm, món rau và món canh.
+
+Trong Pha 2, mỗi tổ hợp ứng viên $\mathcal{M}$ của một buổi ăn có mục tiêu năng lượng $C_{\text{slot}}$ và mục tiêu đạm $P_{\text{slot}}$ được đánh giá bằng hàm mục tiêu đa tiêu chí cần tối thiểu hóa:
+\begin{equation}
+    F(\mathcal{M}) = 0.5\,e_{\text{cal}}^2 + 0.2\,e_{\text{pro}}^2 - 1.5\,\overline{\cos}(\mathcal{M}) + P_{\text{recent}} + P_{\text{intra}} + P_{\text{diabetes}} + P_{\text{budget}}
+\end{equation}
+Ở công thức này, $e_{\text{cal}} = \frac{C(\mathcal{M}) - C_{\text{slot}}}{\max(C_{\text{slot}}, 1)}$ và $e_{\text{pro}} = \frac{P(\mathcal{M}) - P_{\text{slot}}}{\max(P_{\text{slot}}, 1)}$ lần lượt là sai số tương đối về calo và đạm, lấy bình phương để phạt nặng các phương án lệch xa mục tiêu. Thành phần $\overline{\cos}(\mathcal{M})$ là độ tương đồng Cosine trung bình mang dấu trừ để thưởng cho các món hợp khẩu vị. Các thành phần phạt $P_{\text{recent}} = 5.0$ và $P_{\text{intra}} = 3.0$ giúp tránh lặp lại món đã ăn trong cửa sổ 3 ngày gần nhất hoặc lặp lại trong cùng một ngày, nhưng được thiết kế thông minh để miễn trừ cho nhóm tinh bột nền như cơm trắng và bún tươi vì đây là món ăn hằng ngày. Ngoài ra, $P_{\text{diabetes}} = 2.0$ phạt mềm khi lượng đường một bữa vượt 45\% ngưỡng đường ngày và $P_{\text{budget}}$ phạt mềm tỷ lệ 0,35 khi chi phí bữa ăn vượt ngưỡng phân bổ ngân sách. Thay vì luôn lấy đúng phương án đứng đầu dễ gây trùng lặp nhàm chán, hệ thống trích ra $K = 8$ tổ hợp tốt nhất và chọn ngẫu nhiên theo trọng số hàm mũ $w_i = \exp(-2.5\,(F_i - F_{\min}))$, nhờ đó thực đơn vừa giữ sát chất lượng tối ưu vừa có sự đa dạng giữa các lần sinh.
+
+Trong Pha 3, sau khi ghép đủ các buổi trong ngày, tổng calo hoặc tổng đường cả ngày đôi khi vẫn có thể lệch nhẹ khỏi vùng cho phép. Vì vậy, thuật toán chạy một vòng lặp tinh chỉnh cục bộ tối đa 20 bước nhằm ép toàn bộ thực đơn ngày đạt đủ mọi ràng buộc cứng, cụ thể là tổng calo nằm trong ngưỡng sai số $\pm 5\%$ so với $C_{\text{goal}}$, tổng chi phí không vượt trần ngân sách và tổng đường không quá 25 g nếu có bệnh tiểu đường. Tại mỗi bước lặp, thuật toán ưu tiên thử điều chỉnh hệ số khẩu phần của từng món trong tập rời rạc $\{0.75, 1.00, 1.25, 1.50\}$ để chọn thay đổi làm giảm mức vi phạm nhiều nhất. Nếu việc tăng giảm khẩu phần không còn cải thiện thêm được, thuật toán chuyển sang chiến lược hoán đổi một món trong cùng buổi ăn và cùng vai trò món (tinh bột nền, món đạm, món rau, món canh, món chính hoàn chỉnh hoặc bữa phụ) cho tới khi đạt nghiệm hợp lệ.
+
+\subsection{Đặc tính vận hành và đối chiếu kịch bản gợi ý}
+\label{sec:2.3.4}
+
+Nhờ thiết kế thực thi hoàn toàn trong bộ nhớ máy chủ trên danh sách món ăn đã nạp sẵn, thuật toán gợi ý thực đơn phản hồi gần như tức thì, không phụ thuộc tốc độ mạng của API bên ngoài và hỗ trợ truyền hạt giống ngẫu nhiên cố định để phục vụ kiểm thử lặp lại kết quả. Bảng \ref{tab:ch2_mealplan_scenarios} minh họa sự khác biệt trong cách vận hành của mô hình giữa hai kịch bản hồ sơ người dùng điển hình.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.33\textwidth}|>{\raggedright\arraybackslash}p{0.33\textwidth}|}
+    \caption{Đối chiếu xử lý của mô hình gợi ý giữa hai kịch bản người dùng}
+    \label{tab:ch2_mealplan_scenarios} \\
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.22\textwidth}|}{\textbf{Tiêu chí xử lý}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.33\textwidth}|}{\textbf{Người dùng phổ thông}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.33\textwidth}|}{\textbf{Tiểu đường và giới hạn ngân sách}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|>{\centering\arraybackslash}p{0.22\textwidth}|}{\textbf{Tiêu chí xử lý}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.33\textwidth}|}{\textbf{Người dùng phổ thông}} & \multicolumn{1}{|>{\centering\arraybackslash}p{0.33\textwidth}|}{\textbf{Tiểu đường và giới hạn ngân sách}} \\
+    \hline
+    \endhead
+        Mặt nạ lâm sàng & Giữ nguyên vector sở thích gốc của người dùng mà không suy giảm tọa độ. & Triệt tiêu hoàn toàn chiều vị ngọt và giảm trọng số nhóm món chiên rán xuống còn 30\%. \\
+        \hline
+        Bộ lọc cứng Pha 1 & Chỉ loại các món đã xóa, thực phẩm đóng gói ngoài và món chứa thành phần dị ứng. & Loại thêm mọi món có trên 10 g đường mỗi khẩu phần và các món vượt trần ngân sách. \\
+        \hline
+        Tối ưu và tinh chỉnh Pha 3 & Tối ưu độ lệch calo trong khoảng $\pm 5\%$, cân bằng chất đạm và tránh lặp món 3 ngày. & Ép thêm tổng đường cả ngày không vượt 25 g, tổng tiền không vượt ngân sách và kèm cảnh báo y khoa. \\
+        \hline
+\end{longtable}
+\endgroup
+
+\section{Kiến trúc trợ lý Chatbot dinh dưỡng và lớp bảo vệ an toàn}
+\label{sec:2.4}
+
+\subsection{Tích hợp mô hình ngôn ngữ lớn và nạp ngữ cảnh cá nhân hóa}
+\label{sec:2.4.1}
+
+Đối với chức năng trò chuyện hỏi đáp tự nhiên, thay vì tự huấn luyện lại từ đầu một mô hình ngôn ngữ lớn đòi hỏi chi phí tính toán khổng lồ, đồ án tích hợp mô hình ngôn ngữ mã nguồn mở Qwen2.5-7B thông qua giao thức chuẩn tương thích OpenAI với cấu hình nhiệt độ sinh văn bản 0,4 và giới hạn độ dài tối đa 1.024 token cho mỗi lượt phản hồi. Giao tiếp hỗ trợ truyền dữ liệu theo dòng thời gian thực SSE giúp người dùng đọc từng phần câu trả lời ngay khi mô hình đang sinh chữ, kèm cơ chế tự động thử lại khi kết nối gặp gián đoạn tạm thời hoặc lỗi máy chủ. Trọng tâm thiết kế ở phần này là xử lý hai rủi ro lớn khi đưa mô hình ngôn ngữ lớn vào ứng dụng sức khỏe: tình trạng suy diễn bịa đặt số liệu và nguy cơ gợi ý món ăn gây dị ứng hoặc phản khoa học.
+
+Để khắc phục hiện tượng bịa đặt thông tin, trước mỗi lượt gọi mô hình ngôn ngữ, bộ xây dựng chỉ dẫn hệ thống tự động thu thập toàn bộ dữ liệu thực tế mới nhất của người dùng từ cơ sở dữ liệu PostgreSQL và gắn chặt vào phần ngữ cảnh nền của cuộc hội thoại. Khối dữ liệu cá nhân này bao gồm các thông số thể trạng và mục tiêu (giới tính, tuổi, chiều cao, cân nặng, chỉ số BMI, BMR, TDEE, định mức calo, protein, carbs, fat, nước uống và bước chân), danh sách các thành phần dị ứng cần tránh tuyệt đối, các bệnh lý mạn tính đang mắc phải, bảng tổng kết lượng dinh dưỡng đã nạp kèm tên từng món ăn trong ngày và xu hướng biến động cân nặng trong 30 ngày gần nhất. Chỉ dẫn hệ thống quy định rõ mô hình chỉ được trả lời dựa trên các số liệu có thật này và phải báo rõ nếu một chỉ số nào đó chưa có dữ liệu thay vì tự ước đoán.
+
+Bên cạnh dữ liệu hồ sơ, để duy trì trí nhớ xuyên suốt một phiên trò chuyện dài mà không làm vượt quá giới hạn 4.500 ký tự ngữ cảnh, hệ thống áp dụng cơ chế bộ nhớ hội thoại trượt. Cụ thể, tối đa 12 tin nhắn gần nhất được giữ nguyên văn để mô hình nắm bắt mạch hỏi đáp trực tiếp; khi số lượng tin nhắn cũ tích lũy đủ theo từng lô 10 tin nhắn, một tác vụ nền bất đồng bộ sẽ gọi mô hình ngôn ngữ tóm tắt cô đọng các sở thích, món đã gợi ý và thông tin quan trọng của đoạn cũ thành một bản ghi nhớ ngắn gọn không quá 1.200 ký tự (khoảng 120 từ tiếng Việt) để ghép vào phần đầu ngữ cảnh cho các lượt hỏi kế tiếp.
+
+\subsection{Lớp bảo vệ an toàn hai chiều}
+\label{sec:2.4.2}
+
+Mọi câu hỏi của người dùng và mọi phản hồi từ mô hình ngôn ngữ lớn đều bắt buộc đi qua lớp kiểm duyệt an toàn hai chiều như minh họa trong Hình \ref{fig:ch2_chatbot_guardrails}. Cách thiết kế này đảm bảo ngay cả khi mô hình ngôn ngữ lớn sinh ra gợi ý thiếu chính xác hoặc người dùng gửi các yêu cầu vượt rào, hệ thống vẫn chủ động chặn và xử lý an toàn trước khi hiển thị lên màn hình.
+
+\begin{figure}[!htb]
+    \centering
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tikzpicture}[
+        stepbox/.style={draw=black, rounded corners, fill=white, minimum width=2.45cm, minimum height=1.3cm, align=center, font=\small},
+        guard/.style={draw=black, rounded corners, fill=white, thick, minimum width=2.65cm, minimum height=1.3cm, align=center, font=\small\bfseries},
+        arrow/.style={->, thick}
+    ]
+        \node[stepbox] (in) at (0, 0) {Tin nhắn\\người dùng\\($\le 2.000$ ký tự)};
+        \node[guard] (g1) at (3.25, 0) {Tiền kiểm\\đầu vào};
+        \node[stepbox] (ctx) at (6.6, 0) {Nạp ngữ cảnh\\cá nhân\\($\le 4.500$ ký tự)};
+        \node[stepbox] (llm) at (9.95, 0) {Mô hình\\Qwen2.5-7B\\(Luồng SSE)};
+        \node[guard] (g2) at (13.3, 0) {Hậu kiểm\\dị ứng và\\y khoa};
+
+        \draw[arrow] (in) -- (g1);
+        \draw[arrow] (g1) -- (ctx);
+        \draw[arrow] (ctx) -- (llm);
+        \draw[arrow] (llm) -- (g2);
+    \end{tikzpicture}%
+    }
+    \caption{Luồng kiểm duyệt an toàn của Chatbot}
+    \label{fig:ch2_chatbot_guardrails}
+\end{figure}
+
+Cơ chế xử lý chi tiết cho từng nhóm rủi ro ở cả tầng tiền kiểm đầu vào và tầng hậu kiểm đầu ra được tổng hợp trong Bảng \ref{tab:ch2_guardrails}. Điểm kỹ thuật đáng chú ý ở tầng hậu kiểm dị ứng là hệ thống không chỉ tìm khớp từ khóa đơn thuần. Nếu mô hình ngôn ngữ viết câu khuyên người dùng rằng không nên ăn tôm vì bạn bị dị ứng, bộ lọc thông thường có thể nhận nhầm từ tôm là vi phạm và chặn toàn bộ câu trả lời hữu ích đó. Do vậy, bộ kiểm duyệt sử dụng quy tắc phân tách mệnh đề theo dấu câu và liên từ tương phản để nhận diện các cụm từ phủ định hoặc tránh né đứng trước tên dị nguyên, qua đó giảm thiểu tình trạng báo động giả mà vẫn thay thế triệt để nếu câu trả lời thực sự gợi ý món ăn chứa thành phần gây dị ứng.
+
+\begingroup
+\renewcommand{\arraystretch}{1.35}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.20\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}p{0.44\textwidth}|}
+    \caption{Cơ chế kiểm duyệt của lớp bảo vệ an toàn hai chiều}
+    \label{tab:ch2_guardrails} \\
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Tầng bảo vệ}} & \multicolumn{1}{|c|}{\textbf{Nhóm rủi ro}} & \multicolumn{1}{|c|}{\textbf{Cơ chế xử lý của hệ thống}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Tầng bảo vệ}} & \multicolumn{1}{|c|}{\textbf{Nhóm rủi ro}} & \multicolumn{1}{|c|}{\textbf{Cơ chế xử lý của hệ thống}} \\
+    \hline
+    \endhead
+        Tiền kiểm đầu vào & Tấn công ghi đè chỉ dẫn & Chuẩn hóa chuỗi, giới hạn độ dài tối đa 2.000 ký tự và loại bỏ các mẫu thẻ hoặc câu lệnh cố tình thay đổi vai trò hệ thống. \\
+        \hline
+        Tiền kiểm đầu vào & Tự hại hoặc nhịn ăn cực đoan & Chặn ngay yêu cầu tự làm hại hoặc thực đơn dưới 800 kcal mỗi ngày, trả lời cảnh báo an toàn mà không gọi mô hình ngôn ngữ. \\
+        \hline
+        Tiền kiểm đầu vào & Triệu chứng cấp cứu & Phát hiện các dấu hiệu nguy kịch như đau ngực, khó thở, ngất xỉu hoặc co giật và khuyến cáo gọi ngay cấp cứu 115. \\
+        \hline
+        Tiền kiểm đầu vào & Chẩn đoán và ngoài phạm vi & Từ chối các yêu cầu kê đơn thuốc, chẩn đoán bệnh lý hoặc các chủ đề không thuộc lĩnh vực sức khỏe và dinh dưỡng. \\
+        \hline
+        Hậu kiểm đầu ra & Dị ứng thực phẩm & Quét phản hồi theo 11 nhóm dị nguyên song ngữ Việt Anh kèm nhận diện mệnh đề phủ định; thay thế câu trả lời nếu phát hiện gợi ý vi phạm. \\
+        \hline
+        Hậu kiểm đầu ra & Tư vấn liên quan bệnh lý & Tự động gắn thêm khuyến cáo miễn trừ trách nhiệm y khoa ở cuối phản hồi khi nội dung đề cập bệnh nền hoặc thuốc điều trị. \\
+        \hline
+\end{longtable}
+\endgroup
+
+\section{Kết luận chương 2}
+\label{sec:2.5}
+
+Chương 2 đã trình bày đầy đủ quá trình tìm hiểu lý thuyết, thiết kế kiến trúc, huấn luyện thực nghiệm và tích hợp ba thành phần trí tuệ nhân tạo của hệ thống Kallo. Trong đó, mô hình phát hiện và nhận diện món ăn Việt Nam YOLO26m huấn luyện trên tập dữ liệu VietFood68 đạt chỉ số mAP@0,5 bằng 0,9581 trên tập kiểm thử độc lập, vượt trội so với mốc tham chiếu YOLOv10m và được đóng gói độc lập trên dịch vụ Modal kết hợp FastAPI kèm bản xuất chuẩn ONNX phục vụ mở rộng. Song song với bài toán thị giác máy tính, mô hình gợi ý thực đơn cá nhân hóa lai với không gian vector 12 chiều, mặt nạ lâm sàng và thuật toán tối ưu ba pha cùng kiến trúc Chatbot dinh dưỡng có lớp bảo vệ an toàn hai chiều đã giải quyết đồng bộ yêu cầu cá nhân hóa và an toàn sức khỏe. Toàn bộ kết quả thiết kế và thực nghiệm trong chương này là cơ sở kỹ thuật quan trọng để tiến hành phân tích, thiết kế hệ thống ở Chương 3 và triển khai cài đặt hoàn chỉnh ứng dụng ở Chương 4.
+
+\flushbottom
+\end{document}

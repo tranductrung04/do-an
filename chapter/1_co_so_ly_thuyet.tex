@@ -17,7 +17,7 @@ Với sự phát triển của trí tuệ nhân tạo (AI) và thị giác máy 
 
 \subsubsection{Mục tiêu của đồ án}
 
-Đồ án hướng tới việc xây dựng một ứng dụng di động hỗ trợ chăm sóc sức khỏe và dinh dưỡng tích hợp AI dành cho người dùng Việt Nam. Hệ thống không chỉ hỗ trợ ghi nhận bữa ăn, theo dõi lượng nước uống, cân nặng và quá trình vận động hằng ngày, mà còn tự động hóa khâu nhận diện món ăn Việt Nam và ước lượng calo từ ảnh chụp bằng mô hình YOLOv11m huấn luyện trên tập dữ liệu VietFood68, triển khai độc lập qua dịch vụ FastAPI và ONNX Runtime mà không phụ thuộc vào các API AI trả phí của bên thứ ba.
+Đồ án hướng tới việc xây dựng một ứng dụng di động hỗ trợ chăm sóc sức khỏe và dinh dưỡng tích hợp AI dành cho người dùng Việt Nam. Hệ thống không chỉ hỗ trợ ghi nhận bữa ăn, theo dõi lượng nước uống, cân nặng và quá trình vận động hằng ngày, mà còn tự động hóa khâu nhận diện món ăn Việt Nam và ước lượng calo từ ảnh chụp bằng mô hình YOLO26m huấn luyện trên tập dữ liệu VietFood68, triển khai độc lập qua dịch vụ FastAPI trên nền tảng Modal kèm bản xuất chuẩn ONNX mà không phụ thuộc vào các API AI trả phí của bên thứ ba.
 
 Song song với nhận diện món ăn, đồ án đặt mục tiêu cung cấp các tính năng tư vấn cá nhân hóa thông qua Chatbot AI và bộ gợi ý thực đơn dựa trên mục tiêu calo, thực phẩm dị ứng, tình trạng sức khỏe và ngân sách dự kiến. Về mặt kỹ thuật, ứng dụng được phát triển đa nền tảng với giao diện thân thiện, hỗ trợ hoạt động ngoại tuyến (offline-first) và đồng bộ thời gian thực, tạo nền tảng vững chắc cho khả năng mở rộng trong tương lai.
 
@@ -67,7 +67,7 @@ Từ kết quả khảo sát các ứng dụng trên, Bảng \ref{tab:ch1_app_co
         \hline
         \multicolumn{1}{|c|}{\textbf{Tiêu chí}} & \multicolumn{1}{c|}{\textbf{Food Visor}} & \multicolumn{1}{c|}{\textbf{Wao}} & \multicolumn{1}{c|}{\textbf{Hệ thống đề xuất}} \\
         \hline
-        Nhận diện món ăn AI & Có (chủ yếu món Âu -- Mỹ) & Chưa hỗ trợ mạnh & Có (YOLOv11m độc lập, tập VietFood68) \\
+        Nhận diện món ăn AI & Có (chủ yếu món Âu -- Mỹ) & Chưa hỗ trợ mạnh & Có (YOLO26m độc lập, tập VietFood68) \\
         \hline
         Trợ lý AI \& Thực đơn & Gợi ý cơ bản & Thực đơn mẫu & Chatbot AI + gợi ý theo calo, dị ứng, ngân sách \\
         \hline
@@ -106,7 +106,7 @@ Luồng trải nghiệm của người dùng bắt đầu từ màn hình Đăng
 
 Sau khi hoàn tất thiết lập, màn hình Trang chủ (Dashboard) đóng vai trò trung tâm điều phối, hiển thị theo thời gian thực tổng lượng calo đã nạp, lượng calo tiêu hao qua vận động, lượng calo còn lại trong ngày, tiến độ uống nước, số bước chân và chuỗi ngày duy trì mục tiêu (streak). Từ đây, người dùng có thể truy cập nhanh các thao tác ghi nhận bữa ăn theo buổi, chụp ảnh nhận diện món ăn hoặc quét mã vạch thực phẩm đóng gói.
 
-Đối với nghiệp vụ ghi nhận bữa ăn, màn hình Nhận diện món ăn AI cho phép chụp ảnh trực tiếp bằng camera hoặc chọn ảnh từ thư viện thiết bị. Ảnh được gửi tới dịch vụ AI độc lập sử dụng mô hình YOLOv11m huấn luyện trên tập dữ liệu VietFood68 để nhận diện món ăn Việt Nam, ước lượng khẩu phần và trả về giá trị dinh dưỡng chi tiết để người dùng hiệu chỉnh trước khi lưu. Trong trường hợp tự nấu ăn hoặc sử dụng thực phẩm đóng gói, màn hình Tra cứu món ăn, Quét mã vạch và Món ăn tùy chỉnh hỗ trợ tìm kiếm nhanh trong cơ sở dữ liệu món ăn Việt Nam, đọc mã vạch trên bao bì hoặc tự định nghĩa công thức từ các nguyên liệu thành phần.
+Đối với nghiệp vụ ghi nhận bữa ăn, màn hình Nhận diện món ăn AI cho phép chụp ảnh trực tiếp bằng camera hoặc chọn ảnh từ thư viện thiết bị. Ảnh được gửi tới dịch vụ AI độc lập sử dụng mô hình YOLO26m huấn luyện trên tập dữ liệu VietFood68 để nhận diện món ăn Việt Nam, ước lượng khẩu phần và trả về giá trị dinh dưỡng chi tiết để người dùng hiệu chỉnh trước khi lưu. Trong trường hợp tự nấu ăn hoặc sử dụng thực phẩm đóng gói, màn hình Tra cứu món ăn, Quét mã vạch và Món ăn tùy chỉnh hỗ trợ tìm kiếm nhanh trong cơ sở dữ liệu món ăn Việt Nam, đọc mã vạch trên bao bì hoặc tự định nghĩa công thức từ các nguyên liệu thành phần.
 
 Ở nhóm chức năng tư vấn và theo dõi sức khỏe dài hạn, màn hình Lập kế hoạch bữa ăn và Chatbot tư vấn AI cho phép thiết lập các ràng buộc về calo, dị ứng và ngân sách để gợi ý thực đơn theo ngày hoặc tuần, đồng thời giải đáp thắc mắc dinh dưỡng dựa trên lịch sử ăn uống của từng cá nhân. Song song đó, màn hình Theo dõi vận động và Chỉ số cơ thể ghi nhận các hoạt động tập luyện (chạy bộ, đạp xe, gym, bơi lội) hoặc đồng bộ dữ liệu bước chân, nhịp tim từ Google Fit (Android) và Apple Health (iOS), kết hợp cập nhật cân nặng định kỳ.
 
@@ -222,18 +222,18 @@ PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ mã nguồn mở
 
 Sự kết hợp giữa ba công nghệ này đáp ứng tốt quy mô dữ liệu của tập VietFood68 cùng kho thông tin mã vạch thực phẩm, bảo đảm tính toàn vẹn dữ liệu trong quá trình đồng bộ nhật ký ngoại tuyến và giúp hình ảnh bữa ăn tải nhanh trên thiết bị di động.
 
-\subsection{Giới thiệu về YOLOv11m, ONNX Runtime và Python FastAPI (AI và Thị giác máy tính)}
+\subsection{Giới thiệu về YOLO26m, ONNX và Python FastAPI (AI và Thị giác máy tính)}
 \label{sec:1.2.4}
 
-\subsubsection{Tổng quan về YOLOv11m, ONNX và FastAPI}
+\subsubsection{Tổng quan về YOLO26m, ONNX và FastAPI}
 
-YOLO (\textit{You Only Look Once}) là họ mô hình phát hiện đối tượng một giai đoạn nổi bật với tốc độ suy luận nhanh và độ chính xác cao, cho phép định vị và phân loại đồng thời nhiều món ăn xuất hiện trong cùng một bức ảnh. Trong đồ án, phiên bản YOLOv11m (Hình \ref{fig:ch1_yolov11}) được lựa chọn nhằm cân bằng tốt giữa độ chính xác nhận diện các món ăn Việt Nam có nhiều chi tiết tương đồng và thời gian phản hồi trên phần cứng phổ thông.
+YOLO (\textit{You Only Look Once}) là họ mô hình phát hiện đối tượng một giai đoạn nổi bật với tốc độ suy luận nhanh và độ chính xác cao, cho phép định vị và phân loại đồng thời nhiều món ăn xuất hiện trong cùng một bức ảnh. Trong đồ án, phiên bản YOLO26m (Hình \ref{fig:ch1_yolo26}) được lựa chọn nhằm cân bằng tốt giữa độ chính xác nhận diện các món ăn Việt Nam có nhiều chi tiết tương đồng và thời gian phản hồi trên phần cứng phổ thông.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.82\textwidth,keepaspectratio]{yolov11.png}
-    \caption{Kiến trúc tổng quan và các tác vụ của họ mô hình YOLOv11}
-    \label{fig:ch1_yolov11}
+    \includegraphics[width=0.82\textwidth,keepaspectratio]{YOLO26.png}
+    \caption{Kiến trúc tổng quan của mô hình YOLO26}
+    \label{fig:ch1_yolo26}
 \end{figure}
 
 ONNX (\textit{Open Neural Network Exchange}) là định dạng chuẩn mở dùng để biểu diễn mô hình học sâu, cho phép chuyển đổi mô hình đã huấn luyện sang chạy trên ONNX Runtime với khả năng tối ưu hóa đồ thị tính toán trên cả CPU và GPU (Hình \ref{fig:ch1_onnx}). Để cung cấp mô hình này dưới dạng dịch vụ web hiệu năng cao, nhóm sử dụng Python FastAPI -- framework hiện đại xây dựng trên Starlette và Pydantic, hỗ trợ xử lý bất đồng bộ (async) và tự động sinh tài liệu OpenAPI.
@@ -247,7 +247,7 @@ ONNX (\textit{Open Neural Network Exchange}) là định dạng chuẩn mở dù
 
 \subsubsection{Mức độ phù hợp với đồ án}
 
-Trong hệ thống, mô hình YOLOv11m được huấn luyện trực tiếp trên tập dữ liệu món ăn Việt Nam VietFood68, xuất sang định dạng ONNX và đóng gói bên trong dịch vụ FastAPI. Kiến trúc tách biệt này giúp đội ngũ phát triển làm chủ hoàn toàn pipeline nhận diện món ăn, tính toán khẩu phần, tra cứu calo/macro và trả kết quả JSON độc lập, không phụ thuộc vào các dịch vụ API AI trả phí từ bên thứ ba.
+Trong hệ thống, mô hình YOLO26m được huấn luyện trực tiếp trên tập dữ liệu món ăn Việt Nam VietFood68, đóng gói triển khai trên dịch vụ FastAPI kết hợp nền tảng Modal và hỗ trợ xuất sang định dạng ONNX để mở rộng triển khai đa môi trường. Kiến trúc tách biệt này giúp đội ngũ phát triển làm chủ hoàn toàn pipeline nhận diện món ăn, tính toán khẩu phần, tra cứu calo/macro và trả kết quả JSON độc lập, không phụ thuộc vào các dịch vụ API AI trả phí từ bên thứ ba.
 
 \subsection{Giới thiệu về WebSocket, FCM và Expo Notifications}
 \label{sec:1.2.5}
@@ -296,6 +296,6 @@ Thông qua \textit{Dockerfile} và \textit{docker-compose}, nhóm phát triển 
 \section{Kết luận chương 1}
 \label{sec:1.3}
 
-Trong chương này, đồ án đã trình bày tổng quan về bài toán hỗ trợ chăm sóc sức khỏe và dinh dưỡng cá nhân tích hợp AI, khảo sát một số ứng dụng thực tế (Food Visor, Wao, Snap Calorie) nhằm chỉ ra khoảng trống trong hỗ trợ ẩm thực Việt Nam và tư vấn cá nhân hóa toàn diện. Trên cơ sở đó, chương đã xác định mục tiêu, 7 nhóm chức năng cốt lõi cùng hệ sinh thái công nghệ lựa chọn gồm React Native/Expo, Spring Boot, PostgreSQL, YOLOv11m + ONNX Runtime + FastAPI, WebSocket, FCM và Docker. Đây là nền tảng kỹ thuật cho việc xây dựng mô hình nhận diện món ăn và phân tích, thiết kế hệ thống ở các chương tiếp theo.
+Trong chương này, đồ án đã trình bày tổng quan về bài toán hỗ trợ chăm sóc sức khỏe và dinh dưỡng cá nhân tích hợp AI, khảo sát một số ứng dụng thực tế (Food Visor, Wao, Snap Calorie) nhằm chỉ ra khoảng trống trong hỗ trợ ẩm thực Việt Nam và tư vấn cá nhân hóa toàn diện. Trên cơ sở đó, chương đã xác định mục tiêu, 7 nhóm chức năng cốt lõi cùng hệ sinh thái công nghệ lựa chọn gồm React Native/Expo, Spring Boot, PostgreSQL, YOLO26m + FastAPI + ONNX, WebSocket, FCM và Docker. Đây là nền tảng kỹ thuật cho việc xây dựng mô hình nhận diện món ăn và phân tích, thiết kế hệ thống ở các chương tiếp theo.
 
 \end{document}

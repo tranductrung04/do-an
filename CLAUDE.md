@@ -29,10 +29,10 @@ There is no application test suite or linter in this repository. Validation is d
 - `main.tex` includes `lstlisting` for code-listing formatting, but no `lstlisting.tex` file is currently present; add it or remove the include if compilation fails there.
 - `chapter/` contains the report body as `subfiles`; edit chapter content there rather than in `main.tex` unless changing document structure or global formatting.
   - `0_1_starter.tex`: front-matter starter/acknowledgement text.
-  - `1_introduction.tex`: Monolithic Architecture, Microservices Architecture, and Domain Driven Design background.
-  - `2_architecture.tex`: E-Commerce microservices requirements, bounded contexts, services, APIs, databases, and system flows.
-  - `3_ai_service.tex`: AI Service design for recommendation and product-advisory chatbot use cases.
-  - `4_implement.tex`: implementation/design template sections for architecture, UI, database, build results, testing, and deployment.
+  - `1_co_so_ly_thuyet.tex`: Chapter 1 — theoretical basis, application survey, and technology stack.
+  - `2_xay_dung_mo_hinh_ai.tex`: Chapter 2 — AI models (YOLO26m on VietFood68, meal plan recommendation, and nutrition chatbot).
+  - `3_phan_tich_thiet_ke_he_thong.tex`: Chapter 3 — system analysis, UseCase diagrams, class diagram, state diagrams, and database design.
+  - `4_cai_dat_he_thong.tex`: Chapter 4 — system implementation, testing, and deployment.
 - `img/` stores images currently present in the repository. `main.tex` also sets `\graphicspath{{figures/}{../figures/}}`, so figure references without paths are expected to resolve from a `figures/` directory if added.
 
 ## Packages and Conventions

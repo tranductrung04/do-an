@@ -195,14 +195,14 @@
 
 % ===================================================
 \pagenumbering{roman}
+\setcounter{page}{1}
 % \pagestyle{empty} % Header và footer rỗng
 %\newpage
 %\subfile{chapters/0_1_subject.tex}
 
 \newpage
-\pagenumbering{arabic}
-\setcounter{page}{1}
 \pagestyle{fancy}
+\renewcommand{\chaptermark}[1]{\markboth{Chương \thechapter}{}}
 \fancyhf{}
 \fancyhead[L]{\small Đồ án tốt nghiệp đại học}
 \fancyhead[R]{\small \nouppercase{\leftmark}}
@@ -287,6 +287,7 @@
 \pagenumbering{arabic}
 \setcounter{page}{1}
 \pagestyle{fancy}
+\renewcommand{\chaptermark}[1]{\markboth{Chương \thechapter}{}}
 \fancyhf{}
 \fancyhead[L]{\small Đồ án tốt nghiệp đại học}
 \fancyhead[R]{\small \nouppercase{\leftmark}}
@@ -300,22 +301,22 @@
 
 \chapter{CƠ SỞ LÝ THUYẾT}
 \label{chapter:Theoretical_basis}
-\subfile{chapter/1_introduction} % Chương 1: Cơ sở lý thuyết
+\subfile{chapter/1_co_so_ly_thuyet} % Chương 1: Cơ sở lý thuyết
+
+\newpage
+\chapter{XÂY DỰNG CÁC MÔ HÌNH TRÍ TUỆ NHÂN TẠO}
+\label{chapter:Model_building}
+\subfile{chapter/2_xay_dung_mo_hinh_ai} % Chương 2: Xây dựng các mô hình AI
 
 \newpage
 \chapter{PHÂN TÍCH, THIẾT KẾ HỆ THỐNG}
 \label{chapter:System_analysis_design}
-\subfile{chapter/2_phan_tich_thiet_ke_he_thong.tex} % Chương 2: Phân tích, thiết kế hệ thống
-
-\newpage
-\chapter{XÂY DỰNG MÔ HÌNH NHẬN DIỆN MÓN ĂN VIỆT NAM TỪ ẢNH BẰNG YOLOV11M}
-\label{chapter:Model_building}
-\subfile{chapter/2_architecture} % Chương 3: Xây dựng mô hình
+\subfile{chapter/3_phan_tich_thiet_ke_he_thong} % Chương 3: Phân tích, thiết kế hệ thống
 
 \newpage
 \chapter{CÀI ĐẶT HỆ THỐNG}
 \label{chapter:System_implementation}
-\subfile{chapter/4_implement} % Chương 4: Cài đặt hệ thống
+\subfile{chapter/4_cai_dat_he_thong} % Chương 4: Cài đặt hệ thống
 
 % \newpage
 % %\\pagestyle{fancy}\n\\fancyhf{}\n\\fancyfoot[R]{\\color{primary}\\thepage}\n\\renewcommand{\\headrulewidth}{0pt}\n\\renewcommand{\\footrulewidth}{0pt} % Áp dụng header và footer

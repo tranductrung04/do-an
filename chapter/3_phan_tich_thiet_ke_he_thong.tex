@@ -1,0 +1,698 @@
+\documentclass[../main.tex]{subfiles}
+
+\begin{document}
+Trong chương này, đồ án tập trung xác định yêu cầu, phân tích và thiết kế chi tiết các chức năng cho hệ thống chăm sóc sức khỏe và dinh dưỡng Kallo.
+
+\section{Xác định yêu cầu hệ thống}
+\label{sec:3.1}
+
+\subsection{Xác định các Actor}
+\label{sec:3.1.1}
+Hệ thống gồm 2 tác nhân chính là Admin và User, được mô tả chi tiết tại Bảng \ref{tab:ch3_actors}.
+
+\begin{table}[H]
+    \centering
+    \caption{Danh sách các Actor}
+    \label{tab:ch3_actors}
+    \begin{tabular}{|>{\centering\arraybackslash}p{0.08\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.60\textwidth}|}
+        \hline
+        \multicolumn{1}{|c|}{\textbf{STT}} & \multicolumn{1}{c|}{\textbf{Actor}} & \multicolumn{1}{c|}{\textbf{Mô tả}} \\
+        \hline
+        1 & Admin & Là quản trị viên hệ thống, thực hiện các nghiệp vụ quản lý người dùng, món ăn, nguyên liệu, loại hình vận động, bệnh lý nền, huy hiệu, thử thách, thông báo hệ thống và xem thống kê tổng quan. \\
+        \hline
+        2 & User & Là người dùng cuối, thực hiện các nghiệp vụ đăng ký, đăng nhập, quản lý hồ sơ sức khỏe, ghi nhật ký bữa ăn qua tìm kiếm, ảnh AI hoặc mã vạch, quản lý món ăn tùy chỉnh, xem gợi ý thực đơn cá nhân hóa, trò chuyện với Chatbot dinh dưỡng, theo dõi vận động, cân nặng, lượng nước, xem tổng quan Dashboard, tham gia thử thách, xem huy hiệu và quản lý bạn bè. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Xác định các UseCase}
+\label{sec:3.1.2}
+Từ hai tác nhân đã xác định, hệ thống được đặc tả gồm 32 UseCase chính trải rộng trên các nhóm nghiệp vụ quản trị và sử dụng hằng ngày, được tổng hợp tại Bảng \ref{tab:ch3_usecases}.
+
+\begin{longtable}{|>{\centering\arraybackslash}p{0.06\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.39\textwidth}|}
+    \caption{Danh sách các UseCase trong hệ thống}
+    \label{tab:ch3_usecases} \\
+    \hline
+    \multicolumn{1}{|c|}{\textbf{STT}} & \multicolumn{1}{c|}{\textbf{UseCase}} & \multicolumn{1}{c|}{\textbf{Actor}} & \multicolumn{1}{c|}{\textbf{Mục đích chính}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|c|}{\textbf{STT}} & \multicolumn{1}{c|}{\textbf{UseCase}} & \multicolumn{1}{c|}{\textbf{Actor}} & \multicolumn{1}{c|}{\textbf{Mục đích chính}} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    1 & Đăng nhập & Admin & Xác thực tài khoản quản trị để truy cập vào hệ thống quản lý. \\
+    \hline
+    2 & Quản lý người dùng & Admin & Xem danh sách, phân quyền, khóa hoặc mở khóa tài khoản người dùng. \\
+    \hline
+    3 & Quản lý món ăn & Admin & Thêm, sửa, xóa và cập nhật thông tin dinh dưỡng của các món ăn trong hệ thống. \\
+    \hline
+    4 & Quản lý nguyên liệu & Admin & Quản lý danh mục nguyên liệu và giá trị dinh dưỡng cấu thành món ăn. \\
+    \hline
+    5 & Quản lý loại hình vận động & Admin & Thêm, sửa, xóa các loại bài tập và hệ số tiêu thụ calo tương ứng. \\
+    \hline
+    6 & Quản lý bệnh lý nền & Admin & Quản lý danh sách các bệnh mãn tính và các lưu ý, kiêng kỵ dinh dưỡng liên quan. \\
+    \hline
+    7 & Quản lý huy hiệu & Admin & Tạo mới, chỉnh sửa điều kiện đạt được và quản lý các huy hiệu trong hệ thống. \\
+    \hline
+    8 & Quản lý thử thách & Admin & Thiết lập, cập nhật và quản lý các thử thách sức khỏe dành cho người dùng. \\
+    \hline
+    9 & Quản lý thông báo & Admin & Tạo, gửi và quản lý các thông báo hệ thống tới người dùng. \\
+    \hline
+    10 & Xem Dashboard và Thống kê & Admin & Theo dõi các chỉ số tổng quan, lượng người dùng hoạt động và thống kê toàn hệ thống. \\
+    \hline
+    11 & Đăng ký tài khoản & User & Tạo tài khoản mới bằng email và mật khẩu để sử dụng hệ thống. \\
+    \hline
+    12 & Đăng nhập bằng email và mật khẩu & User & Xác thực tài khoản người dùng qua email và mật khẩu để truy cập ứng dụng. \\
+    \hline
+    13 & Đăng nhập bằng Google & User & Đăng nhập nhanh vào hệ thống thông qua tài khoản Google. \\
+    \hline
+    14 & Quên mật khẩu & User & Khôi phục hoặc đặt lại mật khẩu khi người dùng không nhớ mật khẩu đăng nhập. \\
+    \hline
+    15 & Đổi mật khẩu & User & Cập nhật mật khẩu mới nhằm đảm bảo an toàn cho tài khoản cá nhân. \\
+    \hline
+    16 & Đăng xuất & User & Kết thúc phiên làm việc hiện tại và thoát khỏi tài khoản trên thiết bị. \\
+    \hline
+    17 & Quản lý hồ sơ sức khỏe & User & Tạo và cập nhật thông tin thể trạng gồm chiều cao, cân nặng, dị ứng và mục tiêu để tính các chỉ số BMI và TDEE. \\
+    \hline
+    18 & Ghi nhật ký bữa ăn & User & Lưu lại các bữa ăn hằng ngày bằng cách nhập thủ công, nhận diện ảnh AI hoặc quét mã vạch để theo dõi calo và dinh dưỡng. \\
+    \hline
+    19 & Quản lý món ăn tùy chỉnh & User & Thêm, chỉnh sửa hoặc xóa các món ăn và công thức cá nhân do người dùng tự tạo. \\
+    \hline
+    20 & Xem gợi ý thực đơn cá nhân hóa & User & Xem thực đơn được AI đề xuất dựa trên mục tiêu calo, dị ứng và ngân sách. \\
+    \hline
+    21 & Trò chuyện với Chatbot dinh dưỡng & User & Hỏi đáp, nhận tư vấn về chế độ ăn uống và dinh dưỡng từ Chatbot AI. \\
+    \hline
+    22 & Ghi nhật ký tập luyện & User & Lưu lại các hoạt động thể chất, thời gian tập và lượng calo tiêu thụ. \\
+    \hline
+    23 & Đồng bộ dữ liệu với Google Fit & User & Tự động đồng bộ số bước chân, nhịp tim và dữ liệu vận động từ Google Fit. \\
+    \hline
+    24 & Xem lịch sử cân nặng & User & Theo dõi biểu đồ và lịch sử biến động cân nặng theo thời gian. \\
+    \hline
+    25 & Ghi nhận cân nặng & User & Cập nhật chỉ số cân nặng hiện tại vào hệ thống theo dõi sức khỏe. \\
+    \hline
+    26 & Ghi nhận lượng nước uống & User & Lưu lại lượng nước đã uống trong ngày để đảm bảo mục tiêu cấp nước. \\
+    \hline
+    27 & Xem tổng quan Dashboard & User & Theo dõi nhanh tiến độ calo, chất đa lượng, lượng nước, bước chân và chuỗi ngày mục tiêu trong ngày. \\
+    \hline
+    28 & Xem chuỗi ngày mục tiêu & User & Kiểm tra số ngày liên tiếp đạt mục tiêu dinh dưỡng và vận động. \\
+    \hline
+    29 & Tham gia thử thách & User & Đăng ký tham gia các thử thách sức khỏe để tăng động lực rèn luyện. \\
+    \hline
+    30 & Xem huy hiệu & User & Xem danh sách các huy hiệu và thành tích đã đạt được trong quá trình sử dụng. \\
+    \hline
+    31 & Quản lý bạn bè & User & Tìm kiếm, kết bạn và quản lý danh sách bạn bè trong hệ thống. \\
+    \hline
+    32 & Xem bảng xếp hạng & User & Xem thứ hạng thành tích và điểm số của bản thân so với bạn bè. \\
+    \hline
+\end{longtable}
+
+\section{Phân tích thiết kế hệ thống}
+\label{sec:3.2}
+
+\subsection{Biểu đồ UseCase tổng quát}
+\label{sec:3.2.1}
+Biểu đồ UseCase tổng quát của hệ thống được minh họa tại Hình \ref{fig:usecase_tong_quat}, thể hiện toàn cảnh mối quan hệ tương tác giữa các tác nhân và các nhóm chức năng chính. Bên cạnh hai tác nhân cụ thể là Admin và User, biểu đồ sử dụng tác nhân tổng quát hóa Member nhằm gom các chức năng xác thực dùng chung gồm đăng nhập và đăng xuất trước khi phân nhánh sang quyền hạn riêng của từng vai trò.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{img/usecase_tong_quat.jpg}
+    \caption{Biểu đồ UseCase tổng quát}
+    \label{fig:usecase_tong_quat}
+\end{figure}
+
+\subsection{Phân rã biểu đồ UseCase}
+\label{sec:3.2.2}
+
+Trong phần này, các chức năng trọng tâm của hệ thống được phân rã chi tiết thành các biểu đồ UseCase thành phần nhằm làm rõ phạm vi nghiệp vụ và quan hệ giữa các chức năng con. Nội dung được trình bày theo thứ tự từ nhóm chức năng của tác nhân Admin đến nhóm chức năng của tác nhân User.
+
+Trước hết, nhóm các biểu đồ phân rã dành cho tác nhân Admin tập trung vào hoạt động giám sát tài khoản, duy trì kho dữ liệu món ăn, quản lý danh mục nguyên liệu và điều phối thông báo hệ thống.
+
+\subsubsection{UseCase Quản lý người dùng}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{diagram/user manager.jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Quản lý người dùng}
+    \label{fig:uc_manage_users}
+\end{figure}
+
+Biểu đồ phân rã chức năng Quản lý người dùng tại Hình \ref{fig:uc_manage_users} gồm các UseCase thành phần sau:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc mà Admin phải thực hiện để xác thực quyền quản trị trước khi truy cập chức năng quản lý người dùng.
+    \item Xem danh sách người dùng: mở rộng từ chức năng Quản lý người dùng, hiển thị danh sách tài khoản theo dạng phân trang gồm mã định danh, địa chỉ email, tên hiển thị, vai trò, trạng thái hoạt động, trạng thái xác minh email, phương thức đăng nhập và thời điểm tạo tài khoản.
+    \item Tìm kiếm người dùng: mở rộng từ chức năng Xem danh sách người dùng, hỗ trợ tìm kiếm tài khoản theo địa chỉ email hoặc tên hiển thị, đồng thời lọc theo vai trò, trạng thái hoạt động, trạng thái xác minh email và nhà cung cấp đăng nhập.
+    \item Xem chi tiết người dùng: mở rộng từ chức năng Xem danh sách người dùng, hiển thị thông tin chi tiết của một tài khoản cụ thể, tình trạng hoàn thiện hồ sơ sức khỏe và danh sách các phiên đăng nhập đang còn hiệu lực.
+    \item Khóa hoặc mở khóa tài khoản: mở rộng từ chức năng Xem chi tiết người dùng, cho phép chuyển trạng thái tài khoản vi phạm sang vô hiệu hóa để ngăn đăng nhập mới kèm thu hồi toàn bộ phiên đang hoạt động, hoặc khôi phục lại trạng thái hoạt động bình thường; hệ thống chặn thao tác tự khóa chính tài khoản quản trị đang sử dụng.
+    \item Phân quyền vai trò: mở rộng từ chức năng Xem chi tiết người dùng, cho phép chuyển đổi vai trò giữa người dùng thông thường và quản trị viên, chặn hành vi tự hạ quyền bản thân hoặc làm mất quản trị viên hoạt động cuối cùng, đồng thời thu hồi phiên cũ để lần cấp mới kế tiếp áp dụng đúng quyền hạn.
+\end{itemize}
+
+\subsubsection{UseCase Quản lý món ăn}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.52\textheight,keepaspectratio]{diagram/Food Management.jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Quản lý món ăn}
+    \label{fig:uc_manage_foods}
+\end{figure}
+
+Chi tiết các nghiệp vụ thành phần trong chức năng Quản lý món ăn được minh họa tại Hình \ref{fig:uc_manage_foods}, bao gồm:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để Admin xác thực tài khoản quản trị trước khi thao tác trên kho dữ liệu món ăn chuẩn của hệ thống.
+    \item Thêm món ăn: mở rộng từ chức năng Quản lý món ăn, cho phép bổ sung món ăn chuẩn mới vào hệ thống với đầy đủ thông tin gồm tên món, nhóm món, khẩu phần chuẩn, giá trị dinh dưỡng trên 100 gam và theo khẩu phần, liên kết nguyên liệu gây dị ứng, khung bữa ăn phù hợp, giá tham khảo, mã vạch và hình ảnh minh họa.
+    \item Cập nhật món ăn: mở rộng từ chức năng Quản lý món ăn, cho phép chỉnh sửa thông tin dinh dưỡng, thành phần nguyên liệu, giá tham khảo, mã vạch hoặc hình ảnh của món ăn hiện có, đồng thời hệ thống tự động tính lại chỉ số dinh dưỡng theo khẩu phần chuẩn.
+    \item Ẩn món ăn: mở rộng từ chức năng Quản lý món ăn, thực hiện xóa mềm để ẩn các món ăn không còn phù hợp khỏi kết quả tìm kiếm công khai nhưng vẫn giữ nguyên vẹn dữ liệu lịch sử nhật ký bữa ăn và thực đơn đã lưu trước đó của người dùng.
+    \item Kiểm duyệt món ăn do người dùng đóng góp: mở rộng từ chức năng Quản lý món ăn, cho phép Admin rà soát các món ăn chưa xác minh từ người dùng hoặc nguồn bên ngoài để chuẩn hóa thông tin dinh dưỡng, dị ứng và phê duyệt đưa vào kho dữ liệu dùng chung, hoặc từ chối nếu dữ liệu không đạt yêu cầu.
+\end{itemize}
+
+\subsubsection{UseCase Quản lý nguyên liệu}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.52\textheight,keepaspectratio]{diagram/Ingredient Management.jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Quản lý nguyên liệu}
+    \label{fig:uc_manage_ingredients}
+\end{figure}
+
+Biểu đồ ở Hình \ref{fig:uc_manage_ingredients} phân rã chức năng Quản lý nguyên liệu thành các UseCase cụ thể sau:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để Admin xác thực quyền quản trị trước khi thực hiện các nghiệp vụ trên danh mục nguyên liệu chuẩn.
+    \item Thêm nguyên liệu: mở rộng từ chức năng Quản lý nguyên liệu, cho phép tạo mới nguyên liệu chuẩn hệ thống kèm mã định danh duy nhất, tên nguyên liệu và các chỉ số dinh dưỡng trên 100 gam gồm năng lượng, chất đạm, tinh bột, chất béo, đường và chất xơ, có kiểm tra tính hợp lệ của tổng thành phần đa lượng.
+    \item Cập nhật nguyên liệu: mở rộng từ chức năng Quản lý nguyên liệu, cho phép chỉnh sửa thông tin và giá trị dinh dưỡng trên 100 gam của nguyên liệu, đồng thời kích hoạt tính lại chỉ số dinh dưỡng cho các công thức món ăn có liên quan.
+    \item Vô hiệu hóa nguyên liệu: mở rộng từ chức năng Quản lý nguyên liệu, thực hiện vô hiệu hóa mềm để nguyên liệu cũ không còn xuất hiện khi tạo món ăn mới hoặc khai báo dị ứng mới nhưng vẫn bảo toàn các liên kết dữ liệu lịch sử đã tồn tại.
+    \item Gắn hoặc gỡ cờ dị ứng: mở rộng từ chức năng Quản lý nguyên liệu, cho phép đánh dấu hoặc bỏ đánh dấu nguyên liệu thuộc nhóm có nguy cơ gây dị ứng, tác động trực tiếp đến danh mục khai báo dị ứng trong hồ sơ sức khỏe và bộ lọc loại trừ thực đơn của người dùng.
+\end{itemize}
+
+\subsubsection{UseCase Quản lý thông báo}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{diagram/Notification Management .jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Quản lý thông báo}
+    \label{fig:uc_manage_notifications}
+\end{figure}
+
+Chức năng Quản lý thông báo được phân rã tại Hình \ref{fig:uc_manage_notifications} với các UseCase thành phần sau:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để Admin xác thực quyền hạn trước khi khởi tạo và quản lý thông báo toàn hệ thống.
+    \item Tạo thông báo: mở rộng từ chức năng Quản lý thông báo, cho phép soạn nội dung thông báo hệ thống gồm tiêu đề, nội dung chi tiết, dữ liệu đính kèm, khóa chống gửi trùng và đối tượng người nhận, lưu trữ vào cơ sở dữ liệu tuân thủ thiết lập nhận thông báo của người dùng và bao hàm bước gửi thông báo đẩy.
+    \item Lên lịch gửi thông báo: mở rộng từ chức năng Quản lý thông báo, cho phép thiết lập lịch phát hành tự động theo thời điểm hoặc chu kỳ định sẵn thông qua bộ lập lịch để hệ thống tự động phát hành khi đến hạn và bao hàm bước gửi thông báo đẩy.
+    \item Gửi thông báo đẩy: được bao hàm bởi chức năng Tạo thông báo và Lên lịch gửi thông báo, đảm nhận việc phân phối thông báo thời gian thực tới thiết bị di động của người dùng thông qua dịch vụ thông báo đẩy và mã thiết bị đã đăng ký.
+    \item Xem lịch sử thông báo: mở rộng từ chức năng Quản lý thông báo, cho phép theo dõi danh sách và chi tiết các thông báo đã tạo, đã gửi hoặc đang chờ lịch phát hành cùng thời điểm tạo, thời điểm đẩy, trạng thái đọc của người dùng và hỗ trợ lọc hoặc hủy các lịch gửi đang chờ.
+\end{itemize}
+
+Tiếp theo, nhóm các biểu đồ phân rã dành cho tác nhân User mô tả chi tiết các nghiệp vụ cốt lõi từ thiết lập hồ sơ sức khỏe, ghi nhật ký bữa ăn, quản lý món ăn cá nhân, gợi ý thực đơn, trò chuyện với trợ lý dinh dưỡng, theo dõi tổng quan đến tương tác bạn bè.
+
+\subsubsection{UseCase Quản lý hồ sơ sức khỏe}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.54\textheight,keepaspectratio]{diagram/Health Profile Management .jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Quản lý hồ sơ sức khỏe}
+    \label{fig:uc_manage_health_profile}
+\end{figure}
+
+Phân rã chi tiết của chức năng Quản lý hồ sơ sức khỏe được trình bày tại Hình \ref{fig:uc_manage_health_profile}, bao gồm các UseCase sau:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để User xác thực tài khoản trước khi khởi tạo hoặc cập nhật thông tin thể trạng cá nhân.
+    \item Tạo hồ sơ sức khỏe: mở rộng từ chức năng Quản lý hồ sơ sức khỏe, hỗ trợ người dùng thiết lập hồ sơ ban đầu trong lần sử dụng đầu tiên và bao hàm bước tính toán các chỉ số sức khỏe.
+    \item Cập nhật chỉ số cơ thể: mở rộng từ chức năng Quản lý hồ sơ sức khỏe, cho phép chỉnh sửa giới tính, ngày sinh, chiều cao, cân nặng, mức độ vận động và mục tiêu số bước chân hằng ngày, đồng thời bao hàm bước tính toán lại các chỉ số sức khỏe.
+    \item Thiết lập mục tiêu cân nặng: mở rộng từ chức năng Quản lý hồ sơ sức khỏe, cho phép chọn mục tiêu giảm cân, giữ cân hoặc tăng cân kèm cân nặng đích và tốc độ thay đổi mỗi tuần, có kiểm tra các ràng buộc an toàn về độ tuổi, ngưỡng chỉ số khối cơ thể và mức năng lượng tối thiểu, đồng thời bao hàm bước tính toán các chỉ số sức khỏe.
+    \item Quản lý dị ứng thực phẩm: mở rộng từ chức năng Quản lý hồ sơ sức khỏe, cho phép xem và cập nhật danh sách các nguyên liệu gây dị ứng cá nhân dựa trên danh mục nguyên liệu hợp lệ của hệ thống.
+    \item Quản lý bệnh lý nền: mở rộng từ chức năng Quản lý hồ sơ sức khỏe, cho phép tra cứu danh mục bệnh lý nền của hệ thống và khai báo các tình trạng bệnh lý đang mắc để phục vụ cảnh báo và lọc thực đơn an toàn.
+    \item Xem chỉ số BMI, TDEE và mục tiêu calo hằng ngày: mở rộng từ chức năng Quản lý hồ sơ sức khỏe, hiển thị các chỉ số trao đổi chất gồm BMI, BMR, TDEE, định mức năng lượng mỗi ngày, phân bổ chất đạm, tinh bột, chất béo và lượng nước khuyến nghị, đồng thời bao hàm bước tính toán chỉ số để bảo đảm số liệu đồng bộ.
+    \item Tính toán lại mục tiêu sức khỏe: mở rộng từ chức năng Quản lý hồ sơ sức khỏe, cho phép áp dụng đề xuất cập nhật lại TDEE và mức calo mục tiêu dựa trên cân nặng ghi nhận mới nhất, tự động chuyển sang chế độ duy trì cân nặng khi đã đạt cân nặng đích và bao hàm bước tính toán các chỉ số sức khỏe.
+    \item Tính toán BMI, TDEE và mục tiêu calo: chức năng dùng chung được bao hàm bởi các nghiệp vụ khởi tạo, cập nhật thể trạng, thiết lập mục tiêu, xem chỉ số và tính lại mục tiêu, thực hiện xác định tuổi, chỉ số khối cơ thể, năng lượng chuyển hóa cơ bản theo công thức Mifflin--St Jeor, tổng năng lượng tiêu hao hằng ngày, định mức calo, tỷ lệ các nhóm chất đa lượng và lượng nước cần nạp.
+\end{itemize}
+
+\subsubsection{UseCase Ghi nhật ký bữa ăn}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{diagram/Meal Logging.jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Ghi nhật ký bữa ăn}
+    \label{fig:uc_log_meals}
+\end{figure}
+
+Hình \ref{fig:uc_log_meals} mô tả sự phân rã của chức năng Ghi nhật ký bữa ăn thông qua các UseCase thành phần sau:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để User xác thực tài khoản trước khi xem hoặc cập nhật nhật ký ăn uống cá nhân.
+    \item Xem nhật ký bữa ăn theo ngày: mở rộng từ chức năng Ghi nhật ký bữa ăn, tải danh sách các món đã ghi trong ngày được phân nhóm theo bốn buổi gồm bữa sáng, bữa trưa, bữa tối và bữa phụ kèm tổng năng lượng, chất đa lượng và cảnh báo nếu món chứa nguyên liệu người dùng dị ứng.
+    \item Thêm món ăn vào bữa ăn: mở rộng từ chức năng Ghi nhật ký bữa ăn, tạo bản ghi ăn uống lưu trữ giá trị dinh dưỡng tại thời điểm ghi nhận cùng nguồn ghi nhận và chặn ghi nhận cho ngày trong tương lai; chức năng này bao hàm bước chọn loại bữa ăn và tìm kiếm món ăn.
+    \item Chọn loại bữa ăn: được bao hàm bởi chức năng Thêm món ăn vào bữa ăn, cho phép người dùng xác định khung bữa ăn tương ứng gồm bữa sáng, bữa trưa, bữa tối hoặc bữa phụ trước khi lưu.
+    \item Tìm kiếm món ăn: được bao hàm bởi chức năng Thêm món ăn vào bữa ăn, hỗ trợ tra cứu món ăn trong cơ sở dữ liệu hệ thống, dữ liệu thực phẩm đóng gói và kho món tùy chỉnh cá nhân, có hỗ trợ tìm kiếm tiếng Việt không dấu.
+    \item Nhận diện món ăn từ hình ảnh: mở rộng cho chức năng Thêm món ăn vào bữa ăn, cho phép tải ảnh bữa ăn gửi tới dịch vụ trí tuệ nhân tạo để nhận diện món ăn Việt Nam theo ngưỡng độ tin cậy, kiểm tra giới hạn tần suất, cảnh báo nguyên liệu dị ứng và lưu ảnh chính thức trước khi ghi nhận vào nhật ký.
+    \item Quét mã vạch thực phẩm: mở rộng cho chức năng Thêm món ăn vào bữa ăn, cho phép tra cứu thông tin dinh dưỡng của sản phẩm đóng gói theo mã vạch từ cơ sở dữ liệu nội bộ và kho dữ liệu thực phẩm bên ngoài để thêm vào bữa ăn.
+    \item Thêm món ăn tùy chỉnh: mở rộng cho chức năng Thêm món ăn vào bữa ăn, hỗ trợ tạo nhanh món ăn cá nhân ngay trong luồng thêm món khi không tìm thấy món phù hợp trong danh mục có sẵn rồi ghi nhận vào nhật ký.
+    \item Chỉnh sửa bản ghi bữa ăn: mở rộng từ chức năng Ghi nhật ký bữa ăn, cho phép cập nhật khối lượng khẩu phần, số lượng phần ăn hoặc chuyển đổi khung bữa ăn của bản ghi đã lưu.
+    \item Xóa bản ghi bữa ăn: mở rộng từ chức năng Ghi nhật ký bữa ăn, thực hiện xóa mềm bản ghi nhật ký ăn uống không còn cần thiết khỏi lịch sử trong ngày.
+    \item Cập nhật tổng hợp dinh dưỡng ngày: được bao hàm bởi chức năng Ghi nhật ký bữa ăn, tự động tính toán lại tổng năng lượng, chất đạm, tinh bột, chất béo, đường và chất xơ trong bảng tổng hợp ngày, đồng thời phát sự kiện phục vụ theo dõi mục tiêu và thành tích.
+\end{itemize}
+
+\subsubsection{UseCase Quản lý món ăn tùy chỉnh}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.52\textheight,keepaspectratio]{diagram/Custom Food Management .jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Quản lý món ăn tùy chỉnh}
+    \label{fig:uc_manage_custom_foods}
+\end{figure}
+
+Chức năng Quản lý món ăn tùy chỉnh tại Hình \ref{fig:uc_manage_custom_foods} bao gồm các UseCase thành phần sau:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để User xác thực tài khoản và bảo đảm quyền riêng tư đối với kho món ăn cá nhân.
+    \item Xem danh sách món ăn tùy chỉnh: mở rộng từ chức năng Quản lý món ăn tùy chỉnh, hiển thị danh sách các món ăn thuộc quyền sở hữu của người dùng kèm thông tin chi tiết về thành phần nguyên liệu và giá trị dinh dưỡng.
+    \item Tạo món ăn tùy chỉnh: mở rộng từ chức năng Quản lý món ăn tùy chỉnh, cho phép người dùng nhập trực tiếp chỉ số dinh dưỡng trên 100 gam để hệ thống quy đổi theo khẩu phần chuẩn hoặc ghép công thức từ danh sách nguyên liệu để tự động tính toán giá trị dinh dưỡng và gắn nhãn dị ứng, kèm tùy chọn tải ảnh minh họa.
+    \item Chỉnh sửa món ăn tùy chỉnh: mở rộng từ chức năng Quản lý món ăn tùy chỉnh, cho phép cập nhật tên món, nhóm món, khẩu phần chuẩn, chỉ số dinh dưỡng trên 100 gam, buổi ăn phù hợp và thay thế hoặc xóa hình ảnh của món thuộc sở hữu cá nhân.
+    \item Xóa món ăn tùy chỉnh: mở rộng từ chức năng Quản lý món ăn tùy chỉnh, thực hiện xóa mềm để ẩn món khỏi kết quả tìm kiếm cá nhân nhưng vẫn bảo toàn nguyên vẹn dữ liệu nhật ký bữa ăn lịch sử đã sử dụng món này trước đó.
+\end{itemize}
+
+\subsubsection{UseCase Xem gợi ý thực đơn cá nhân hóa}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{diagram/Meal Plan Suggestion.jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Xem gợi ý thực đơn cá nhân hóa}
+    \label{fig:uc_meal_plan_suggestion}
+\end{figure}
+
+Chi tiết phân rã chức năng Xem gợi ý thực đơn cá nhân hóa được minh họa ở Hình \ref{fig:uc_meal_plan_suggestion}, gồm các UseCase sau:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để User xác thực tài khoản và truy xuất hồ sơ sức khỏe cá nhân làm đầu vào cho bộ gợi ý thực đơn.
+    \item Sinh thực đơn gợi ý: được bao hàm bởi chức năng Xem gợi ý thực đơn cá nhân hóa, cho phép tạo thực đơn trong khoảng từ 1 đến 7 ngày dựa trên mục tiêu calo, loại trừ tuyệt đối nguyên liệu gây dị ứng, xét cảnh báo bệnh lý nền, tùy chọn danh sách món loại trừ hoặc gộp món cá nhân; kết quả phân bổ theo bốn buổi mỗi ngày kèm tổng năng lượng, chất đa lượng, chi phí ước tính và điểm phù hợp sở thích.
+    \item Thiết lập ngân sách mong muốn: mở rộng từ chức năng Xem gợi ý thực đơn cá nhân hóa, cho phép người dùng khai báo hạn mức chi phí tối đa mỗi ngày để thuật toán ưu tiên chọn các món ăn phù hợp với khả năng tài chính.
+    \item Thêm bữa ăn gợi ý vào nhật ký bữa ăn: mở rộng từ chức năng Xem gợi ý thực đơn cá nhân hóa, cho phép lưu thực đơn đã sinh và áp dụng trực tiếp các món ăn trong thực đơn vào nhật ký bữa ăn hằng ngày, đồng thời tự động cập nhật bảng tổng hợp dinh dưỡng của ngày tương ứng.
+\end{itemize}
+
+\subsubsection{UseCase Trò chuyện với Chatbot dinh dưỡng}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.52\textheight,keepaspectratio]{diagram/Nutrition Chatbot .jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Trò chuyện với Chatbot dinh dưỡng}
+    \label{fig:uc_nutrition_chatbot}
+\end{figure}
+
+Biểu đồ tại Hình \ref{fig:uc_nutrition_chatbot} thể hiện các UseCase thành phần thuộc chức năng Trò chuyện với Chatbot dinh dưỡng:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để User xác thực tài khoản, giúp hệ thống nạp đúng ngữ cảnh hồ sơ sức khỏe và dữ liệu ăn uống cá nhân khi tư vấn.
+    \item Bắt đầu cuộc hội thoại mới: mở rộng từ chức năng Trò chuyện với Chatbot dinh dưỡng, cho phép tạo một phiên hội thoại trống mới hoặc tự động khởi tạo phiên khi người dùng gửi tin nhắn đầu tiên.
+    \item Gửi tin nhắn: mở rộng từ chức năng Trò chuyện với Chatbot dinh dưỡng, cho phép người dùng đặt câu hỏi tư vấn và nhận phản hồi trực tuyến theo luồng từ mô hình ngôn ngữ lớn; hệ thống tự động nạp ngữ cảnh sức khỏe cá nhân, kiểm duyệt an toàn y khoa, giới hạn tần suất gửi, trích xuất gợi ý món ăn và lưu cặp tin nhắn kèm thống kê hiệu năng xử lý.
+    \item Xem lịch sử hội thoại: mở rộng từ chức năng Trò chuyện với Chatbot dinh dưỡng, hiển thị danh sách các cuộc hội thoại đã lưu theo dạng phân trang và cho phép mở xem lại toàn bộ nội dung tin nhắn trong từng phiên trò chuyện.
+    \item Xóa cuộc hội thoại: mở rộng từ chức năng Trò chuyện với Chatbot dinh dưỡng, thực hiện xóa mềm phiên hội thoại thuộc quyền sở hữu của người dùng để ẩn khỏi danh sách lịch sử trò chuyện.
+\end{itemize}
+
+\subsubsection{UseCase Xem tổng quan Dashboard}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.54\textheight,keepaspectratio]{diagram/Health and Nutrition Dashboard.jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Xem tổng quan Dashboard}
+    \label{fig:uc_dashboard_overview}
+\end{figure}
+
+Chức năng Xem tổng quan Dashboard được phân rã tại Hình \ref{fig:uc_dashboard_overview} thành các UseCase thành phần sau:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để User xác thực tài khoản trước khi truy xuất dữ liệu thống kê dinh dưỡng và sức khỏe cá nhân.
+    \item Xem tổng hợp calo hằng ngày: mở rộng từ chức năng Xem tổng quan Dashboard, hiển thị trực quan tổng lượng calo đã nạp, lượng calo tiêu hao từ vận động, định mức calo mục tiêu, lượng calo còn lại và trạng thái đạt mục tiêu trong ngày.
+    \item Xem phân tích tỷ lệ chất đa lượng: mở rộng từ chức năng Xem tổng quan Dashboard, trình bày chi tiết khối lượng và tỷ lệ phần trăm các nhóm chất gồm chất đạm, tinh bột, chất béo cùng đường và chất xơ so với mục tiêu trong ngày hoặc tuần.
+    \item Xem tiến độ cân nặng: mở rộng từ chức năng Xem tổng quan Dashboard, hiển thị chỉ số cân nặng ghi nhận gần nhất và biểu đồ biến động cân nặng theo thời gian đối chiếu với cân nặng mục tiêu.
+    \item Lọc theo ngày, tuần hoặc tháng: mở rộng từ chức năng Xem tổng quan Dashboard, cho phép chuyển đổi khung thời gian xem báo cáo theo ngày cụ thể, theo tuần hoặc theo chu kỳ nhiều tháng để người dùng theo dõi xu hướng dài hạn.
+\end{itemize}
+
+\subsubsection{UseCase Quản lý bạn bè}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.52\textheight,keepaspectratio]{diagram/Friendship Management .jpg}
+    \caption{Biểu đồ UseCase phân rã chức năng Quản lý bạn bè}
+    \label{fig:uc_manage_friends}
+\end{figure}
+
+Phân rã chức năng Quản lý bạn bè được trình bày ở Hình \ref{fig:uc_manage_friends}, bao gồm các UseCase thành phần sau:
+
+\begin{itemize}
+    \item Đăng nhập: yêu cầu bắt buộc để User xác thực tài khoản trước khi truy cập và quản lý mạng lưới bạn bè trong hệ thống.
+    \item Xem danh sách bạn bè: mở rộng từ chức năng Quản lý bạn bè, hiển thị danh sách những người dùng đã kết bạn theo dạng phân trang kèm ảnh đại diện và thông tin tóm tắt.
+    \item Tìm kiếm người dùng: mở rộng từ chức năng Quản lý bạn bè, cho phép tìm kiếm các tài khoản đang hoạt động, đã xác minh email và cho phép tìm thấy theo tên hiển thị hoặc mã kết bạn, đồng thời trả về trạng thái quan hệ hiện tại giữa hai người dùng.
+    \item Gửi lời mời kết bạn: mở rộng từ chức năng Quản lý bạn bè, cho phép gửi yêu cầu kết bạn theo mã định danh tài khoản hoặc mã kết bạn; hệ thống kiểm tra chống tự kết bạn, giới hạn số bạn bè, giới hạn lời mời chờ xử lý, thời gian chờ sau khi bị từ chối, tự động chấp nhận nếu đối phương đã gửi trước đó và phát thông báo tới người nhận.
+    \item Chấp nhận hoặc từ chối lời mời kết bạn: mở rộng từ chức năng Quản lý bạn bè, cho phép xử lý các lời mời kết bạn đang chờ bằng cách chấp nhận để thiết lập quan hệ bạn bè kèm kiểm tra giới hạn hai phía và xét điều kiện huy hiệu, hoặc từ chối kèm ghi nhận thời điểm phản hồi để áp dụng thời gian chờ gửi lại.
+    \item Hủy kết bạn: mở rộng từ chức năng Quản lý bạn bè, cho phép xóa bỏ mối quan hệ bạn bè hiện tại giữa hai tài khoản.
+\end{itemize}
+
+\subsection{Kịch bản chuẩn và ngoại lệ}
+\label{sec:3.2.3}
+
+\subsection{Biểu đồ lớp thực thể}
+\label{sec:3.2.4}
+Trên cơ sở phân tích các nghiệp vụ và luồng dữ liệu, biểu đồ lớp thực thể tại Hình \ref{fig:class_diagram} mô tả các thực thể cốt lõi cùng thuộc tính và mối quan hệ liên kết trong hệ thống, bao gồm nhóm quản lý tài khoản và hồ sơ sức khỏe, nhóm dinh dưỡng và thực đơn, nhóm vận động và chỉ số cơ thể, nhóm tạo động lực cùng nhóm thông báo và hội thoại.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{img/class_diagram.jpg}
+    \caption{Biểu đồ lớp thực thể}
+    \label{fig:class_diagram}
+\end{figure}
+
+\subsection{Biểu đồ trạng thái}
+\label{sec:3.2.5}
+
+Trong phần này, các biểu đồ trạng thái được xây dựng nhằm mô tả vòng đời màn hình, các trạng thái giao diện và luồng chuyển đổi khi tác nhân tương tác với từng chức năng trọng tâm của hệ thống. Nội dung được trình bày theo thứ tự từ nhóm chức năng của tác nhân Admin đến nhóm chức năng của tác nhân User.
+
+Trước hết, nhóm các biểu đồ trạng thái dành cho tác nhân Admin mô tả quá trình chuyển đổi giao diện khi quản lý tài khoản người dùng, quản lý món ăn, quản lý nguyên liệu và điều phối thông báo hệ thống.
+
+\subsubsection{Biểu đồ trạng thái Quản lý người dùng}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth,height=0.62\textheight,keepaspectratio]{diagram/Manager User State.jpg}
+    \caption{Biểu đồ trạng thái chức năng Quản lý người dùng}
+    \label{fig:state_manage_users}
+\end{figure}
+
+Luồng chuyển đổi trạng thái của chức năng Quản lý người dùng được minh họa tại Hình \ref{fig:state_manage_users}, bao gồm các trạng thái chính sau:
+
+\begin{itemize}
+    \item Giao diện chính Admin: trạng thái khởi đầu sau khi Admin đăng nhập. Khi chọn chức năng Quản lý người dùng, hệ thống chuyển sang giao diện Danh sách người dùng.
+    \item Giao diện Danh sách người dùng: hiển thị danh sách tài khoản kèm trạng thái và vai trò. Khi nhập từ khóa tìm kiếm hoặc chọn bộ lọc vai trò, trạng thái, hệ thống tải lại danh sách khớp ngay trên giao diện này. Khi chọn khóa, mở khóa hoặc phân quyền nhanh trong danh sách thao tác, hệ thống cập nhật trực tiếp và giữ nguyên màn hình hiện tại. Khi chọn tên người dùng hoặc xem chi tiết, hệ thống chuyển sang giao diện Chi tiết người dùng. Khi rời khỏi mục Quản lý người dùng, luồng kết thúc.
+    \item Giao diện Chi tiết người dùng: hiển thị đầy đủ thông tin tài khoản và phiên đăng nhập. Nếu chọn Khóa tài khoản khi tài khoản đang hoạt động, hệ thống chuyển sang hộp thoại Xác nhận khóa tài khoản. Nếu chọn Mở khóa tài khoản khi tài khoản đang bị khóa, hệ thống mở khóa trực tiếp và giữ nguyên giao diện này. Nếu chọn Phân quyền, hệ thống mở hộp thoại Phân quyền, còn khi chọn Quay lại thì trở về giao diện Danh sách người dùng.
+    \item Hộp thoại Xác nhận khóa tài khoản: khi xác nhận khóa, hệ thống thực hiện khóa tài khoản, đóng hộp thoại và quay về giao diện Chi tiết người dùng. Khi chọn Hủy, hệ thống đóng hộp thoại và quay về giao diện Chi tiết người dùng.
+    \item Hộp thoại Phân quyền: sau khi chọn vai trò mới là người dùng thông thường hoặc quản trị viên và chọn Lưu phân quyền, hệ thống cập nhật vai trò, đóng hộp thoại và quay về giao diện Chi tiết người dùng. Khi chọn Hủy thì trở về giao diện Chi tiết người dùng.
+\end{itemize}
+
+\subsubsection{Biểu đồ trạng thái Quản lý món ăn}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth,height=0.55\textheight,keepaspectratio]{diagram/Manager Food State.jpg}
+    \caption{Biểu đồ trạng thái chức năng Quản lý món ăn}
+    \label{fig:state_manage_foods}
+\end{figure}
+
+Diễn biến chuyển đổi trạng thái của chức năng Quản lý món ăn được thể hiện tại Hình \ref{fig:state_manage_foods} với các trạng thái sau:
+
+\begin{itemize}
+    \item Giao diện chính Admin: trạng thái bắt đầu khi mở cổng quản trị. Khi chọn chức năng Quản lý món ăn, hệ thống chuyển sang giao diện Danh sách món ăn, còn nếu rời khỏi phân hệ quản trị thì luồng kết thúc.
+    \item Giao diện Danh sách món ăn: tải và hiển thị kho món ăn của hệ thống. Khi chọn Thêm món ăn, hệ thống mở giao diện Biểu mẫu món ăn ở trạng thái trống, còn khi chọn tên món ăn hoặc nút Sửa thì mở biểu mẫu với dữ liệu có sẵn. Khi chọn Ẩn hoặc Khôi phục món ăn, hệ thống đổi trạng thái hiển thị trực tiếp và giữ nguyên giao diện này. Khi chọn Duyệt món người dùng gửi thì chuyển sang giao diện Hàng đợi duyệt món ăn, còn khi rời khỏi phân hệ thì kết thúc.
+    \item Giao diện Biểu mẫu món ăn: cho phép nhập hoặc chỉnh sửa thông tin món ăn và dinh dưỡng. Khi chọn Lưu món ăn hoặc Lưu nháp, hệ thống lưu dữ liệu và quay về giao diện Danh sách món ăn. Khi chọn Hủy hoặc Quay lại, hệ thống hủy bỏ thay đổi và quay về giao diện Danh sách món ăn, hoặc trở về giao diện Hàng đợi duyệt món ăn nếu biểu mẫu được mở từ thao tác Sửa rồi duyệt.
+    \item Giao diện Hàng đợi duyệt món ăn: tải danh sách món ăn do người dùng đóng góp đang chờ kiểm duyệt. Khi chọn Duyệt để phát hành món hoặc nhập lý do rồi Từ chối, hệ thống cập nhật trạng thái xử lý và giữ nguyên giao diện này. Khi chọn Sửa rồi duyệt thì chuyển sang giao diện Biểu mẫu món ăn đã điền sẵn thông tin. Khi chọn So sánh trùng lặp thì mở hộp thoại So sánh trùng lặp, còn khi chọn Quay lại thì trở về giao diện Danh sách món ăn.
+    \item Hộp thoại So sánh trùng lặp: hiển thị các món ăn tương tự trong hệ thống để Admin đối chiếu trước khi duyệt. Khi chọn Đóng hoặc Đã hiểu thì quay về giao diện Hàng đợi duyệt món ăn.
+\end{itemize}
+
+\subsubsection{Biểu đồ trạng thái Quản lý nguyên liệu}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.54\textheight,keepaspectratio]{diagram/Ingredient Manager state.jpg}
+    \caption{Biểu đồ trạng thái chức năng Quản lý nguyên liệu}
+    \label{fig:state_manage_ingredients}
+\end{figure}
+
+Hình \ref{fig:state_manage_ingredients} biểu diễn các trạng thái và sự kiện chuyển đổi trong chức năng Quản lý nguyên liệu:
+
+\begin{itemize}
+    \item Giao diện chính Admin: trạng thái khởi đầu của Admin. Khi chọn chức năng Quản lý nguyên liệu, hệ thống chuyển sang giao diện Danh sách nguyên liệu.
+    \item Giao diện Danh sách nguyên liệu: tải và hiển thị toàn bộ danh mục nguyên liệu chuẩn. Khi gạt nút Kích hoạt hoặc Vô hiệu hóa, hệ thống cập nhật trạng thái trực tiếp và giữ nguyên màn hình hiện tại. Khi chọn Thêm nguyên liệu thì mở giao diện Ngăn nhập nguyên liệu ở chế độ thêm mới, khi chọn Sửa thì mở ở chế độ chỉnh sửa, còn khi thoát khỏi chức năng thì kết thúc.
+    \item Giao diện Ngăn nhập nguyên liệu ở chế độ thêm mới: khởi tạo biểu mẫu trống để nhập thông tin nguyên liệu, giá trị dinh dưỡng và tùy chọn gạt cờ đánh dấu dị ứng cùng thẻ dị ứng tương ứng. Khi chọn Lưu, hệ thống lưu nguyên liệu mới và quay về giao diện Danh sách nguyên liệu, còn khi chọn Hủy thì đóng ngăn nhập và trở về giao diện trước đó.
+    \item Giao diện Ngăn nhập nguyên liệu ở chế độ chỉnh sửa: tải sẵn dữ liệu của nguyên liệu được chọn để cập nhật thông số dinh dưỡng hoặc cấu hình dị ứng. Khi chọn Lưu hoặc Hủy, hệ thống lưu thay đổi tương ứng hoặc đóng ngăn nhập rồi quay về giao diện Danh sách nguyên liệu.
+\end{itemize}
+
+\subsubsection{Biểu đồ trạng thái Quản lý thông báo}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.55\textheight,keepaspectratio]{diagram/State Manager Notification.jpg}
+    \caption{Biểu đồ trạng thái chức năng Quản lý thông báo}
+    \label{fig:state_manage_notifications}
+\end{figure}
+
+Vòng đời màn hình của chức năng Quản lý thông báo được trình bày tại Hình \ref{fig:state_manage_notifications}, gồm các trạng thái chính sau:
+
+\begin{itemize}
+    \item Giao diện chính Admin: trạng thái bắt đầu của Admin. Khi chọn chức năng Quản lý thông báo, hệ thống chuyển sang giao diện Lịch sử thông báo.
+    \item Giao diện Lịch sử thông báo: tải và hiển thị danh sách thông báo đã tạo, đã gửi và đang lên lịch. Khi thay đổi bộ lọc, tìm kiếm hoặc chọn Hủy lịch gửi, hệ thống cập nhật lại danh sách ngay trên giao diện này. Khi chọn Tạo thông báo thì chuyển sang giao diện Tạo thông báo, khi chọn Xem chi tiết thì mở hộp thoại Chi tiết thông báo, còn khi thoát khỏi Quản lý thông báo thì kết thúc.
+    \item Giao diện Tạo thông báo: khởi tạo biểu mẫu soạn thông báo và chọn đối tượng người nhận. Khi chọn Gửi ngay thì hệ thống phát hành thông báo lập tức, còn khi chọn Hẹn giờ gửi kèm thời gian và nhấn Lên lịch gửi thì hệ thống tạo lịch tự động trước khi quay về giao diện Lịch sử thông báo. Khi chọn Lưu nháp, Hủy hoặc Quay lại, hệ thống xử lý tương ứng và trở về giao diện Lịch sử thông báo.
+    \item Hộp thoại Chi tiết thông báo: hiển thị đầy đủ nội dung, đối tượng nhận và trạng thái gửi của thông báo được chọn. Khi chọn Đóng thì quay về giao diện Lịch sử thông báo.
+\end{itemize}
+
+Tiếp theo, nhóm các biểu đồ trạng thái dành cho tác nhân User trình bày chi tiết vòng đời tương tác trên ứng dụng di động từ quản lý hồ sơ sức khỏe, ghi nhật ký bữa ăn, quản lý món ăn tùy chỉnh, gợi ý thực đơn cá nhân hóa, trò chuyện với trợ lý dinh dưỡng, theo dõi tổng quan Dashboard đến quản lý bạn bè.
+
+\subsubsection{Biểu đồ trạng thái Quản lý hồ sơ sức khỏe}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth,height=0.55\textheight,keepaspectratio]{diagram/Manager Profile State.jpg}
+    \caption{Biểu đồ trạng thái chức năng Quản lý hồ sơ sức khỏe}
+    \label{fig:state_manage_health_profile}
+\end{figure}
+
+Quá trình chuyển trạng thái khi User thao tác trên chức năng Quản lý hồ sơ sức khỏe được mô tả tại Hình \ref{fig:state_manage_health_profile}:
+
+\begin{itemize}
+    \item Giao diện chính User: trạng thái khởi đầu trên thanh điều hướng chính. Khi người dùng chọn thẻ Hồ sơ cá nhân, hệ thống tải hồ sơ sức khỏe, tính toán các chỉ số cơ thể và chuyển sang giao diện Hồ sơ sức khỏe.
+    \item Giao diện Hồ sơ sức khỏe: hiển thị tổng quan thông tin thể chất và mục tiêu cá nhân. Khi chọn Sửa thể chất, Dị ứng, Chỉ số sức khỏe hoặc Tùy chỉnh mục tiêu, hệ thống điều hướng sang từng giao diện chức năng tương ứng. Khi áp dụng đề xuất tính lại trên biểu ngữ, hệ thống cập nhật lại TDEE cùng calo mục tiêu ngay tại màn hình này, còn khi rời khỏi thẻ Hồ sơ cá nhân thì luồng kết thúc.
+    \item Giao diện Chỉnh sửa thể chất và Mục tiêu: tải thông số thể trạng và mục tiêu cân nặng hiện có để người dùng điều chỉnh. Khi chọn Lưu hồ sơ thể chất, hệ thống tính lại chỉ số BMI, TDEE, calo mục tiêu rồi quay về giao diện Hồ sơ sức khỏe, còn khi chọn Đóng thì trở về màn hình trước đó.
+    \item Giao diện Quản lý dị ứng: tải danh mục nguyên liệu gây dị ứng để người dùng đánh dấu hoặc bỏ chọn. Khi chọn Lưu danh sách dị ứng hoặc Đóng, hệ thống lưu thay đổi tương ứng và quay về giao diện Hồ sơ sức khỏe.
+    \item Giao diện Chỉ số sức khỏe: tính toán và hiển thị chi tiết các chỉ số BMI, BMR, TDEE và mục tiêu lượng nước hằng ngày. Sau khi xem xong và chọn Đóng thì quay về giao diện Hồ sơ sức khỏe.
+    \item Giao diện Tùy chỉnh mục tiêu dinh dưỡng: tải định mức calo và tỷ lệ các nhóm chất đa lượng để người dùng tinh chỉnh. Khi chọn Lưu mục tiêu hoặc Đóng thì quay về giao diện Hồ sơ sức khỏe.
+\end{itemize}
+
+\subsubsection{Biểu đồ trạng thái Ghi nhật ký bữa ăn}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.76\textwidth,height=0.74\textheight,keepaspectratio]{diagram/Logs Meal State.jpg}
+    \caption{Biểu đồ trạng thái chức năng Ghi nhật ký bữa ăn}
+    \label{fig:state_log_meals}
+\end{figure}
+
+Các trạng thái giao diện của chức năng Ghi nhật ký bữa ăn được thể hiện tại Hình \ref{fig:state_log_meals} với các trạng thái chính sau:
+
+\begin{itemize}
+    \item Giao diện chính User: trạng thái khởi đầu của ứng dụng. Khi người dùng chọn thẻ Nhật ký, hệ thống chuyển sang giao diện Nhật ký bữa ăn hằng ngày.
+    \item Giao diện Nhật ký bữa ăn hằng ngày: tải bảng tổng hợp dinh dưỡng và danh sách bữa ăn trong ngày. Khi chọn nút Thêm tại một khung bữa ăn sáng, trưa, tối hoặc bữa phụ thì chuyển sang giao diện Tìm kiếm món ăn, còn khi chọn một món ăn đã ghi thì mở giao diện Chi tiết món ăn. Khi xóa một bản ghi món ăn, hệ thống cập nhật lại tổng hợp calo cùng chất đa lượng và giữ nguyên màn hình này, còn khi rời khỏi thẻ Nhật ký thì kết thúc.
+    \item Giao diện Tìm kiếm món ăn: nạp các tùy chọn tra cứu và thêm món. Khi tìm kiếm và chọn một món ăn thì chuyển sang giao diện Chi tiết món ăn. Khi chọn Quét AI, Quét mã vạch hoặc Tạo món ăn tùy chỉnh, hệ thống điều hướng sang màn hình tương ứng, còn khi chọn Quay lại thì trở về giao diện Nhật ký bữa ăn hằng ngày.
+    \item Giao diện Chi tiết món ăn: mở chế độ chọn hoặc chỉnh sửa khung bữa ăn và khẩu phần. Khi chọn Lưu hoặc Cập nhật nhật ký, hệ thống lưu bản ghi, cập nhật tổng hợp dinh dưỡng trong ngày và quay về giao diện Nhật ký bữa ăn hằng ngày.
+    \item Giao diện Chụp ảnh nhận diện món ăn: kích hoạt máy ảnh hoặc thư viện ảnh. Sau khi chụp hoặc chọn ảnh bữa ăn thì chuyển sang giao diện Kết quả nhận diện món ăn, còn khi chọn Quay lại thì trở về giao diện Tìm kiếm món ăn.
+    \item Giao diện Kết quả nhận diện món ăn: hiển thị danh sách món ăn nhận diện được cùng giá trị dinh dưỡng. Khi chọn buổi ăn và nhấn Lưu vào nhật ký, hệ thống ghi nhận bữa ăn, cập nhật tổng hợp dinh dưỡng ngày và quay về giao diện Nhật ký bữa ăn hằng ngày. Khi chọn Chụp lại thì quay về giao diện Chụp ảnh nhận diện món ăn, còn khi chọn Tìm kiếm thủ công thì quay về giao diện Tìm kiếm món ăn.
+    \item Giao diện Quét mã vạch: kích hoạt trình quét mã vạch sản phẩm. Nếu tìm thấy sản phẩm khớp thì chuyển sang giao diện Chi tiết món ăn, còn nếu không tìm thấy sản phẩm và người dùng chọn Nhập thủ công thì chuyển sang giao diện Biểu mẫu món ăn tùy chỉnh. Khi chọn Quay lại thì trở về giao diện Tìm kiếm món ăn.
+    \item Giao diện Biểu mẫu món ăn tùy chỉnh: khởi tạo biểu mẫu tạo nhanh món cá nhân. Sau khi nhập đầy đủ thông tin và nhấn Lưu, hệ thống tạo món mới, ghi vào nhật ký bữa ăn, cập nhật tổng hợp dinh dưỡng ngày và quay về giao diện Nhật ký bữa ăn hằng ngày.
+\end{itemize}
+
+\subsubsection{Biểu đồ trạng thái Quản lý món ăn tùy chỉnh}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.74\textwidth,height=0.78\textheight,keepaspectratio]{diagram/Custome Food State.jpg}
+    \caption{Biểu đồ trạng thái chức năng Quản lý món ăn tùy chỉnh}
+    \label{fig:state_manage_custom_foods}
+\end{figure}
+
+Biểu đồ ở Hình \ref{fig:state_manage_custom_foods} mô tả trình tự chuyển đổi trạng thái của chức năng Quản lý món ăn tùy chỉnh:
+
+\begin{itemize}
+    \item Giao diện chính User: trạng thái bắt đầu. Khi mở chức năng Tìm kiếm món ăn thì chuyển sang giao diện Tìm kiếm món ăn.
+    \item Giao diện Tìm kiếm món ăn: khi chọn thẻ Tạo bởi tôi, hệ thống tải danh sách món cá nhân và chuyển sang giao diện Danh sách món ăn tùy chỉnh. Khi chọn Quay lại thì chuyển sang trạng thái kết thúc luồng.
+    \item Giao diện Danh sách món ăn tùy chỉnh: hiển thị các món ăn do người dùng tự tạo. Khi chọn Tạo thực phẩm thì chuyển sang giao diện Nhập thông tin món ăn tùy chỉnh bước 1, còn khi chọn một món ăn trong danh sách thì chuyển sang giao diện Chi tiết món ăn tùy chỉnh. Khi chọn Quay lại thì chuyển sang trạng thái kết thúc luồng.
+    \item Giao diện Chi tiết món ăn tùy chỉnh: hiển thị đầy đủ thành phần và giá trị dinh dưỡng của món. Khi chọn Sửa thì nạp dữ liệu và chuyển sang giao diện Nhập thông tin món ăn tùy chỉnh bước 1, khi chọn Xóa thì mở hộp thoại Xác nhận xóa, còn khi chọn Quay lại thì trở về giao diện Danh sách món ăn tùy chỉnh.
+    \item Giao diện Nhập thông tin món ăn tùy chỉnh bước 1: cho phép nhập tên món, nhóm món và khẩu phần chuẩn. Sau khi hoàn tất thông tin cơ bản và chọn Tiếp tục thì chuyển sang giao diện Nhập dinh dưỡng món ăn tùy chỉnh bước 2. Khi chọn Quay lại ở chế độ tạo mới thì trở về giao diện Danh sách món ăn tùy chỉnh, còn ở chế độ chỉnh sửa thì trở về giao diện Chi tiết món ăn tùy chỉnh.
+    \item Giao diện Nhập dinh dưỡng món ăn tùy chỉnh bước 2: cho phép khai báo các chỉ số dinh dưỡng hoặc thành phần công thức. Khi chọn Lưu thực phẩm, hệ thống chuyển qua trạng thái Đã lưu món ăn rồi quay về giao diện Danh sách món ăn tùy chỉnh nếu đang tạo mới, hoặc về giao diện Chi tiết món ăn tùy chỉnh nếu đang chỉnh sửa. Khi chọn Lưu và ghi, hệ thống chuyển qua trạng thái Đã lưu và ghi nhật ký rồi kết thúc luồng, còn khi chọn Quay lại thì trở về giao diện bước 1.
+    \item Hộp thoại Xác nhận xóa: khi chọn Xác nhận xóa, hệ thống chuyển qua trạng thái Đã xóa món ăn tùy chỉnh rồi làm mới và quay về giao diện Danh sách món ăn tùy chỉnh. Khi chọn Hủy thì quay về giao diện Chi tiết món ăn tùy chỉnh.
+\end{itemize}
+
+\subsubsection{Biểu đồ trạng thái Xem gợi ý thực đơn cá nhân hóa}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth,height=0.78\textheight,keepaspectratio]{diagram/Meal Plan State.jpg}
+    \caption{Biểu đồ trạng thái chức năng Xem gợi ý thực đơn cá nhân hóa}
+    \label{fig:state_meal_plan_suggestion}
+\end{figure}
+
+Chức năng Xem gợi ý thực đơn cá nhân hóa có các trạng thái hoạt động được thể hiện tại Hình \ref{fig:state_meal_plan_suggestion}, bao gồm:
+
+\begin{itemize}
+    \item Giao diện chính User: trạng thái khởi đầu của ứng dụng. Khi chọn thẻ Thực đơn thì hệ thống chuyển sang giao diện Tổng quan thực đơn.
+    \item Giao diện Tổng quan thực đơn: tải và hiển thị các thực đơn gợi ý hiện có. Khi chọn Tạo thực đơn AI thì chuyển sang giao diện Chọn thời gian và Mục tiêu calo bước 1, còn khi chọn một thực đơn để xem chi tiết thì mở giao diện Chi tiết thực đơn. Khi chọn Áp dụng vào Nhật ký hôm nay, hệ thống thêm các món vào bữa ăn và chuyển sang giao diện Nhật ký bữa ăn hằng ngày, còn khi rời khỏi thẻ Thực đơn thì luồng kết thúc.
+    \item Giao diện Chọn thời gian và Mục tiêu calo bước 1: nạp thông số mục tiêu mặc định từ hồ sơ sức khỏe để người dùng chọn số ngày và mức calo mong muốn. Khi chọn Tiếp tục thì chuyển sang giao diện Chọn ngân sách bước 2, còn khi chọn Quay lại thì trở về giao diện Tổng quan thực đơn.
+    \item Giao diện Chọn ngân sách bước 2: hiển thị các mức ngân sách dự kiến hằng ngày. Sau khi chọn ngân sách và nhấn Tiếp tục thì chuyển sang giao diện Chọn dị ứng và Tạo thực đơn bước 3, còn khi chọn Quay lại thì trở về giao diện bước 1.
+    \item Giao diện Chọn dị ứng và Tạo thực đơn bước 3: nạp danh sách nguyên liệu dị ứng cần loại trừ. Khi chọn Tạo thực đơn AI, hệ thống sinh thực đơn cá nhân hóa và chuyển sang giao diện Chi tiết thực đơn, còn khi chọn Quay lại thì trở về giao diện bước 2.
+    \item Giao diện Chi tiết thực đơn: hiển thị danh sách các món ăn gợi ý theo từng buổi trong ngày. Khi chọn Đổi món thì mở hộp thoại Chọn món thay thế, còn khi chọn Áp dụng vào Nhật ký ngày thì hệ thống thêm các món gợi ý và chuyển sang giao diện Nhật ký bữa ăn hằng ngày. Nếu từ chối áp dụng và giữ nguyên chi tiết thì kết thúc luồng áp dụng, còn khi chọn Quay lại thì trở về giao diện Tổng quan thực đơn.
+    \item Hộp thoại Chọn món thay thế: nạp danh sách món tương đương về dinh dưỡng. Sau khi chọn món thay thế hoặc chọn Đóng, hệ thống cập nhật lại bữa ăn tương ứng và quay về giao diện Chi tiết thực đơn.
+    \item Giao diện Nhật ký bữa ăn hằng ngày: tải lại nhật ký bữa ăn đã được bổ sung các món từ thực đơn gợi ý và kết thúc luồng thực hiện.
+\end{itemize}
+
+\subsubsection{Biểu đồ trạng thái Trò chuyện với Chatbot dinh dưỡng}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth,height=0.68\textheight,keepaspectratio]{diagram/Chat State.jpg}
+    \caption{Biểu đồ trạng thái chức năng Trò chuyện với Chatbot dinh dưỡng}
+    \label{fig:state_nutrition_chatbot}
+\end{figure}
+
+Hình \ref{fig:state_nutrition_chatbot} minh họa luồng chuyển đổi trạng thái khi User tương tác với chức năng Trò chuyện với Chatbot dinh dưỡng:
+
+\begin{itemize}
+    \item Giao diện chính User: trạng thái khởi đầu của ứng dụng. Khi chọn Trợ lý Kallo AI, hệ thống khởi tạo phiên hội thoại mới và chuyển sang giao diện Trò chuyện dinh dưỡng.
+    \item Giao diện Trò chuyện dinh dưỡng: bắt đầu hoặc hiển thị nội dung cuộc hội thoại hiện tại. Khi người dùng nhập câu hỏi hoặc chọn câu hỏi gợi ý rồi gửi tin nhắn, hệ thống hiển thị phản hồi từ trợ lý AI và giữ nguyên giao diện này. Khi chọn biểu tượng Lịch sử trò chuyện thì chuyển sang giao diện Lịch sử trò chuyện, còn khi chọn Quay lại thì kết thúc.
+    \item Giao diện Lịch sử trò chuyện: tải danh sách các cuộc hội thoại đã lưu của người dùng. Khi chọn một cuộc trò chuyện cũ, hệ thống tải lại toàn bộ tin nhắn và quay về giao diện Trò chuyện dinh dưỡng. Khi chọn nút Xóa trên một cuộc trò chuyện thì mở hộp thoại Xác nhận xóa cuộc trò chuyện, còn khi chọn Quay lại thì trở về giao diện Trò chuyện dinh dưỡng.
+    \item Hộp thoại Xác nhận xóa cuộc trò chuyện: hiển thị thông báo xác nhận thao tác xóa. Khi chọn Xác nhận, hệ thống xóa cuộc trò chuyện và quay về giao diện Lịch sử trò chuyện, còn khi chọn Hủy thì đóng hộp thoại và trở về màn hình lịch sử.
+\end{itemize}
+
+\subsubsection{Biểu đồ trạng thái Xem tổng quan Dashboard}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.94\textwidth,height=0.55\textheight,keepaspectratio]{diagram/Dashboard State.jpg}
+    \caption{Biểu đồ trạng thái chức năng Xem tổng quan Dashboard}
+    \label{fig:state_dashboard_overview}
+\end{figure}
+
+Các trạng thái và luồng điều hướng của chức năng Xem tổng quan Dashboard được thể hiện tại Hình \ref{fig:state_dashboard_overview}:
+
+\begin{itemize}
+    \item Giao diện chính User: trạng thái khởi đầu khi mở ứng dụng. Khi chọn thẻ Trang chủ thì chuyển sang giao diện Tổng quan Dashboard, còn nếu chọn thẻ chức năng khác thì kết thúc luồng.
+    \item Giao diện Tổng quan Dashboard: tải tổng hợp dinh dưỡng, calo và vận động trong ngày. Khi chọn một ngày khác trên thanh tuần, hệ thống làm mới số liệu tổng hợp và giữ nguyên giao diện này. Khi chọn tiêu đề Lịch tháng thì mở hộp thoại Lịch tháng, khi chọn Xem báo cáo thì chuyển sang giao diện Báo cáo thống kê dinh dưỡng, khi chọn thẻ Cân nặng thì mở giao diện Thống kê cân nặng, còn khi chuyển sang thẻ điều hướng chính khác thì kết thúc.
+    \item Hộp thoại Lịch tháng: cho phép người dùng chọn nhanh một ngày bất kỳ trong tháng. Sau khi chọn ngày hoặc chọn Đóng thì quay về giao diện Tổng quan Dashboard.
+    \item Giao diện Báo cáo thống kê dinh dưỡng: hiển thị biểu đồ tổng hợp calo, tỷ lệ chất đa lượng và xu hướng dinh dưỡng. Khi thay đổi bộ lọc theo ngày, theo tuần hoặc chuyển kỳ thống kê, hệ thống làm mới các biểu đồ và giữ nguyên giao diện này, còn khi chọn Quay lại thì trở về giao diện Tổng quan Dashboard.
+    \item Giao diện Thống kê cân nặng: hiển thị biểu đồ tiến độ biến động cân nặng theo thời gian. Khi thay đổi khoảng thời gian 1 tháng, 6 tháng hoặc 12 tháng, hệ thống cập nhật biểu đồ tương ứng và giữ nguyên giao diện này, còn khi chọn Quay lại thì trở về giao diện Tổng quan Dashboard.
+\end{itemize}
+
+\subsubsection{Biểu đồ trạng thái Quản lý bạn bè}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth,height=0.62\textheight,keepaspectratio]{diagram/Friend State.jpg}
+    \caption{Biểu đồ trạng thái chức năng Quản lý bạn bè}
+    \label{fig:state_manage_friends}
+\end{figure}
+
+Hình \ref{fig:state_manage_friends} minh họa đầy đủ các trạng thái giao diện của chức năng Quản lý bạn bè:
+
+\begin{itemize}
+    \item Giao diện chính User: trạng thái bắt đầu của ứng dụng. Khi chọn mục Game Hub thì chuyển sang giao diện Game Hub.
+    \item Giao diện Game Hub: khu vực tính năng tương tác và tạo động lực. Khi chọn mục Danh sách bạn bè thì chuyển sang giao diện Danh sách bạn bè.
+    \item Giao diện Danh sách bạn bè: hiển thị danh sách những người bạn đã kết nối. Khi chọn Thêm bạn thì chuyển sang giao diện Tìm kiếm bạn bè, khi chọn biểu tượng Lời mời kết bạn thì mở giao diện Lời mời kết bạn, còn khi chọn một người bạn thì chuyển sang giao diện Hồ sơ bạn bè. Khi mở tùy chọn và chọn Hủy kết bạn thì chuyển sang hộp thoại Xác nhận hủy kết bạn, còn khi chọn Quay lại thì kết thúc.
+    \item Giao diện Tìm kiếm bạn bè: khi nhập tên hiển thị hoặc mã kết bạn, hệ thống trả về danh sách kết quả khớp ngay trên giao diện này. Khi chọn Kết bạn thì hệ thống gửi lời mời và giữ nguyên màn hình hiện tại, còn khi chọn Quay lại thì trở về giao diện Danh sách bạn bè.
+    \item Giao diện Lời mời kết bạn: hiển thị danh sách lời mời kết bạn đang chờ xử lý. Khi chọn Chấp nhận thì hệ thống thiết lập quan hệ bạn bè và giữ nguyên màn hình này. Khi chọn Từ chối thì mở hộp thoại Xác nhận từ chối lời mời, còn khi chọn Quay lại thì trở về giao diện Danh sách bạn bè.
+    \item Hộp thoại Xác nhận từ chối lời mời: khi chọn Xác nhận từ chối, hệ thống từ chối lời mời và quay về giao diện Lời mời kết bạn. Khi chọn Hủy thì đóng hộp thoại và quay về giao diện Lời mời kết bạn.
+    \item Giao diện Hồ sơ bạn bè: hiển thị thông tin tóm tắt của người bạn được chọn. Khi chọn Hủy kết bạn thì mở hộp thoại Xác nhận hủy kết bạn, còn khi chọn Quay lại thì trở về giao diện Danh sách bạn bè.
+    \item Hộp thoại Xác nhận hủy kết bạn: khi chọn Xác nhận hủy, hệ thống xóa quan hệ bạn bè và quay về giao diện Danh sách bạn bè. Khi chọn Hủy từ danh sách thì quay về giao diện Danh sách bạn bè, còn khi chọn Hủy từ trang hồ sơ thì quay về giao diện Hồ sơ bạn bè.
+\end{itemize}
+
+\subsection{Sơ đồ tuần tự}
+\label{sec:3.2.6}
+
+\section{Thiết kế cơ sở dữ liệu}
+\label{sec:3.3}
+
+\subsection{Mô tả cấu trúc cơ sở dữ liệu}
+\label{sec:3.3.1}
+Cơ sở dữ liệu quan hệ của hệ thống được thiết kế trên nền tảng PostgreSQL gồm 29 bảng lưu trữ dữ liệu nghiệp vụ, được tóm tắt vai trò từng bảng tại Bảng \ref{tab:ch3_db_overview}.
+
+\begin{longtable}{|>{\centering\arraybackslash}p{0.07\textwidth}|>{\raggedright\arraybackslash}p{0.31\textwidth}|>{\raggedright\arraybackslash}p{0.50\textwidth}|}
+    \caption{Mô tả cơ sở dữ liệu tổng quát}
+    \label{tab:ch3_db_overview} \\
+    \hline
+    \multicolumn{1}{|c|}{\textbf{STT}} & \multicolumn{1}{c|}{\textbf{Tên bảng}} & \multicolumn{1}{c|}{\textbf{Mô tả}} \\
+    \hline
+    \endfirsthead
+    \hline
+    \multicolumn{1}{|c|}{\textbf{STT}} & \multicolumn{1}{c|}{\textbf{Tên bảng}} & \multicolumn{1}{c|}{\textbf{Mô tả}} \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+    1 & users & Lưu trữ thông tin tài khoản đăng nhập, xác thực qua email hoặc Google và thông tin cá nhân người dùng. \\
+    \hline
+    2 & user\_health\_profiles & Lưu trữ hồ sơ sức khỏe, thể trạng, mục tiêu cân nặng và các chỉ số tính toán như BMI, TDEE và calo mục tiêu. \\
+    \hline
+    3 & chronic\_conditions & Danh mục các bệnh lý nền và bệnh mãn tính dùng cho cảnh báo và gợi ý dinh dưỡng. \\
+    \hline
+    4 & user\_chronic\_conditions & Liên kết người dùng với các bệnh lý nền đang mắc phải và ngày chẩn đoán. \\
+    \hline
+    5 & ingredients & Danh mục nguyên liệu thực phẩm kèm thông tin giá trị dinh dưỡng trên 100 gam. \\
+    \hline
+    6 & user\_allergies & Lưu trữ danh sách các nguyên liệu gây dị ứng của từng người dùng. \\
+    \hline
+    7 & foods & Danh mục món ăn chuẩn và món ăn tùy chỉnh, giá trị dinh dưỡng, mã vạch và nhãn nhận diện AI. \\
+    \hline
+    8 & food\_ingredients & Bảng trung gian mô tả thành phần nguyên liệu và định lượng cấu thành từng món ăn. \\
+    \hline
+    9 & meal\_plans & Lưu trữ thông tin các kế hoạch thực đơn cá nhân hóa theo ngày và ngân sách. \\
+    \hline
+    10 & meal\_plan\_foods & Chi tiết danh sách các món ăn, khẩu phần và dinh dưỡng trong từng thực đơn. \\
+    \hline
+    11 & user\_food\_logs & Nhật ký ghi nhận các bữa ăn hằng ngày của người dùng theo phương thức nhập thủ công, nhận diện ảnh AI hoặc quét mã vạch. \\
+    \hline
+    12 & activity\_types & Danh mục các loại hình vận động và hệ số tiêu thụ năng lượng MET theo cường độ. \\
+    \hline
+    13 & activity\_logs & Nhật ký ghi nhận các hoạt động tập luyện, thời gian và lượng calo tiêu thụ của người dùng. \\
+    \hline
+    14 & health\_sync\_logs & Lưu trữ dữ liệu sức khỏe đồng bộ từ thiết bị hoặc nền tảng ngoài như Google Fit. \\
+    \hline
+    15 & weight\_logs & Lưu trữ lịch sử ghi nhận cân nặng theo thời gian của người dùng. \\
+    \hline
+    16 & body\_metrics & Lưu trữ các chỉ số đo cơ thể như vòng eo và vòng hông theo thời gian. \\
+    \hline
+    17 & water\_logs & Nhật ký ghi nhận lượng nước uống hằng ngày của người dùng. \\
+    \hline
+    18 & daily\_summaries & Tổng hợp chỉ số dinh dưỡng, vận động, nước uống và tiến độ đạt mục tiêu theo ngày. \\
+    \hline
+    19 & streaks & Theo dõi chuỗi ngày liên tiếp đạt mục tiêu gồm chuỗi hiện tại và chuỗi dài nhất của người dùng. \\
+    \hline
+    20 & badges & Danh mục các huy hiệu thành tích, điều kiện đạt được và điểm thưởng. \\
+    \hline
+    21 & user\_badges & Lưu trữ danh sách các huy hiệu mà người dùng đã đạt được. \\
+    \hline
+    22 & challenges & Danh mục các thử thách sức khỏe, chỉ tiêu, thời gian áp dụng và phần thưởng. \\
+    \hline
+    23 & user\_challenges & Lưu trữ thông tin tham gia và tiến độ hoàn thành thử thách của người dùng. \\
+    \hline
+    24 & friendships & Quản lý mối quan hệ kết bạn và trạng thái lời mời kết bạn giữa các người dùng. \\
+    \hline
+    25 & user\_game\_settings & Lưu trữ cấu hình riêng tư và hiển thị trong tính năng trò chơi hóa gồm bạn bè và bảng xếp hạng. \\
+    \hline
+    26 & notification\_settings & Lưu trữ tùy chọn nhận thông báo nhắc nhở uống nước, bữa ăn, cảnh báo calo và chế độ không làm phiền. \\
+    \hline
+    27 & notifications & Lưu trữ lịch sử thông báo gửi đến người dùng và trạng thái đã đọc. \\
+    \hline
+    28 & conversations & Lưu trữ danh sách các phiên hội thoại giữa người dùng và Chatbot tư vấn dinh dưỡng AI. \\
+    \hline
+    29 & chat\_messages & Lưu trữ chi tiết nội dung tin nhắn, phản hồi và thông tin suy luận trong từng hội thoại. \\
+    \hline
+\end{longtable}
+
+\subsection{Sơ đồ cơ sở dữ liệu}
+\label{sec:3.3.2}
+Mối quan hệ khóa chính, khóa ngoại và liên kết dữ liệu giữa 29 bảng trong cơ sở dữ liệu được biểu diễn trực quan thông qua sơ đồ thực thể liên kết tại Hình \ref{fig:erd}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{img/erd.jpg}
+    \caption{Sơ đồ cơ sở dữ liệu}
+    \label{fig:erd}
+\end{figure}
+
+\section{Kết luận chương 3}
+\label{sec:3.4}
+
+Trong chương 3, đồ án đã xác định các tác nhân Admin và User cùng danh sách UseCase của hệ thống. Từ đó, đồ án xây dựng biểu đồ UseCase tổng quát, các biểu đồ phân rã UseCase chi tiết, biểu đồ lớp thực thể, biểu đồ trạng thái và thiết kế cơ sở dữ liệu.
+
+Trong chương tiếp theo, đồ án sẽ tiến hành cài đặt, tích hợp và kiểm thử ứng dụng dựa trên các mô hình trí tuệ nhân tạo ở Chương 2 cùng bản phân tích, thiết kế hệ thống đã trình bày trong chương này.
+
+
+
+\end{document}
